@@ -6,7 +6,7 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_checks
-implicit none
+implicit none (type,external)
 character(*), parameter :: esc = achar(27), red = '[31m', green = '[32m', reset = '[0m'
 character(*), parameter :: passed = char(9)//esc//green//"PASSED"//esc//reset
 character(*), parameter :: failed = char(9)//esc//red//"FAILED"//esc//reset
@@ -14,8 +14,6 @@ public
 contains
 SUBROUTINE testequal(A,B,N,M,string,tolerance,count_pass,count_fail)
 !  Check if two NxM matrices are equal (with some tolerance), and print 'test <string> PASSED/FAILED'
-  IMPLICIT NONE
-
   INTEGER, INTENT(IN)  :: N, M
   REAL(KIND=8), INTENT(IN)  :: tolerance
   REAL(KIND=8), DIMENSION(N,M), INTENT(IN)  :: A, B
@@ -32,14 +30,10 @@ SUBROUTINE testequal(A,B,N,M,string,tolerance,count_pass,count_fail)
     count_fail = count_fail+1
     print*,"test " // string//": "//failed
   end if
-
-  RETURN
 END SUBROUTINE testequal
 
 SUBROUTINE testequalarray(A,B,N,string,tolerance,count_pass,count_fail)
 !  Check if two arrays are equal (with some tolerance), and print 'test <string> PASSED/FAILED'
-  IMPLICIT NONE
-
   INTEGER, INTENT(IN)  :: N
   REAL(KIND=8), INTENT(IN)  :: tolerance
   REAL(KIND=8), DIMENSION(N), INTENT(IN)  :: A, B
@@ -56,19 +50,14 @@ SUBROUTINE testequalarray(A,B,N,string,tolerance,count_pass,count_fail)
     count_fail = count_fail+1
     print*,"test " // string//": "//failed
   end if
-
-  RETURN
 END SUBROUTINE testequalarray
 
 SUBROUTINE testzero(A,string,tolerance,count_pass,count_fail)
 ! check if A=0 (with some tolerance), and print 'test <string> PASSED/FAILED'
-  IMPLICIT NONE
-
   REAL(KIND=8), INTENT(IN)  :: tolerance, A
   character(*), INTENT(IN) :: string
   INTEGER, intent(inout) :: count_pass,count_fail
   call testequalarray([A],[0.d0],1,string,tolerance,count_pass,count_fail)
-  RETURN
 END SUBROUTINE testzero
 end module discoflux_checks
 
@@ -80,18 +69,19 @@ PROGRAM discoflux_RunTests
   use stdlib_version, only : get_stdlib_version
   use stdlib_math, only: linspace
   use dislocdyn_parameters, only: version
-  USE discoflux_GlobalParams
-  USE discoflux_DMB
-  USE discoflux_CDT
-  USE discoflux_DDC
+  USE discoflux_GlobalParams, only: pi, Nslip, Nchar, Nel, Nnode, Nregion, region_mask, generate_regions, prog_version
+  USE discoflux_DMB, only: Type_DMB_PROPS, Type_DMB_STATE
+  USE discoflux_CDT, only: Type_CDT_PROPS
+  USE discoflux_DDC, only: Type_DDC_PROPS
   use discoflux_DMB_routines, only: DMB_Compute_Rotation, DMB_form_elasticity, DMB_get_slip_system, DMB_Invert_Tensor26, &
                         DMB_Invert_Tensor43, stroh_dislocation, operator(.voigt.), operator(.unvoigt.)
-  use discoflux_CDT_routines
-  use discoflux_DDC_routines
-  use discoflux_utilities
-  use discoflux_checks
+!~   use discoflux_CDT_routines
+  use discoflux_DDC_routines, only: Compute_Backstress, Zaiser_Backstress, Zaiser_Backstress_noKappa, Gradient_Backstress
+  use discoflux_utilities, only: Interp1D, FindInterval, ExpMat, Trapz, CumTrapz, Identity, DetInv3x3, Invert_Tensor, &
+                                 operator(.det.)
+  use discoflux_checks, only: testequal, testequalarray, testzero, passed, failed
 
-  IMPLICIT NONE
+  implicit none (type,external)
 
   character(:), allocatable :: stdlibversion
   INTEGER, PARAMETER :: resolution=361 ! resolve polar angle phi to 1 degree (tradeoff accuracy for speed)
@@ -378,10 +368,10 @@ PROGRAM discoflux_RunTests
   props_dmb%tau_back_nokappa = 0.d0
 
   tau_back_nokappa = 0.d0
-  call DDC_Zaiser_Backstress_noKappa(vel, ddc_props, props_dmb, tau_back_nokappa)
+  call Zaiser_Backstress_noKappa(vel, ddc_props, props_dmb, tau_back_nokappa)
   do i=1,Nchar
     do j=1,Nslip
-      ! undo rotation made in DDC_Zaiser_Backstress_noKappa(), i.e. align with dislocation
+      ! undo rotation made in Zaiser_Backstress_noKappa(), i.e. align with dislocation
       tau_back_nokappa(:,j,i) = -MATMUL(props_dmb%rotM(:,:,j,i),tau_back_nokappa(:,j,i))/(props_dmb%burger*(props_dmb%Lbar**2))
     end do
   end do
@@ -405,11 +395,11 @@ PROGRAM discoflux_RunTests
   rho_total(:,:,:) = varrho(:,:,:,1) + varrho(:,:,:,2)
   dmb_state%vel = 1.d0
   X_ref = linspace(0.d0, 1.d0, Nnode)
-  call DDC_Gradient_Backstress(Nel,varrho, ddc_props, X_ref, tau_back1)
+  call Gradient_Backstress(Nel,varrho, ddc_props, X_ref, tau_back1)
 !   print*,tau_back1(124,9,1)
 !   print*,tau_back1(124,9,2)
   ddc_props%backstress_model = 'zaiser_zero' ! ignore dmb_state%vel and compute for vel=0 only:
-  call DDC_Zaiser_Backstress(Nel,varrho, ddc_props, props_dmb, dmb_state%vel, X_ref, tau_back2)
+  call Zaiser_Backstress(Nel,varrho, ddc_props, props_dmb, dmb_state%vel, X_ref, tau_back2)
 !   print*,tau_back2(124,9,1)
 !   print*,tau_back2(124,9,2)
   if (Nchar>1) then

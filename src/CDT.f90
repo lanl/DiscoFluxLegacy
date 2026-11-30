@@ -6,14 +6,13 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_CDT_routines
-implicit none
+implicit none (type, external)
 private
 public :: CDT_Combine_State, CDT_State_Init, CDT_Update_State
 contains
 SUBROUTINE CDT_State_Init(cell_sizes, cdt_state)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nel
   USE discoflux_CDT, only: Type_CDT_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nel), INTENT(IN)  :: cell_sizes
@@ -32,12 +31,11 @@ END SUBROUTINE CDT_State_Init
 
 SUBROUTINE CDT_Update_State(cdt_state_old, ddc_state_new, dmb_state_new,  &
            all_cdt_props, dt, flux_bc, cdt_state_new)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nel, Nslip, Nchar, Nregion
   USE discoflux_CDT, only: Type_CDT_State, Type_CDT_PROPS
   USE discoflux_DDC, only: Type_DDC_State
   USE discoflux_DMB, only: Type_DMB_State
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_CDT_State),         INTENT(IN)  :: cdt_state_old
@@ -128,9 +126,8 @@ END SUBROUTINE CDT_Update_State
 
 SUBROUTINE FV_Update(concentration, velocity, flux_bc, src, Lc, dt, nsc, &
            limiter, c_new)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nnode, Nel, Nregion, region_mask, rzero, rnul
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nel),       INTENT(IN)  :: concentration
@@ -208,9 +205,8 @@ END SUBROUTINE FV_Update
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
 
 SUBROUTINE reconstruct(concentration,Lc,limiter, slopes)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nel
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nel),       INTENT(IN)  :: concentration
@@ -315,7 +311,6 @@ END FUNCTION maxmod
 
 FUNCTION numFlux(c,v,dX,dt,nsc)
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
   REAL(KIND=8)                                    :: numFlux
 !-----------------------------------------------------------------------
 !  Inputs:
@@ -373,9 +368,8 @@ END FUNCTION numFlux
 SUBROUTINE FEM_Update(concentration, velocity, flux_bc, src, Lc, dt, nsc, &
            c_new)
   use stdlib_linalg_lapack, only: GTSV
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nel, Nnode, Nslip, Nchar, Nregion, rnul, rzero
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nnode),     INTENT(IN)  :: concentration
@@ -515,8 +509,7 @@ END SUBROUTINE FEM_Update
 SUBROUTINE SUPG_Arrays(v, c, src, Lc, &
                        M_supg, M_supg_lumped, flux_supg, source_supg)
 
-  USE discoflux_GlobalParams
-  IMPLICIT NONE
+  USE discoflux_GlobalParams, only: Nel, Nnode, rzero
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nel),         INTENT(IN)  :: v
@@ -591,9 +584,8 @@ END SUBROUTINE SUPG_Arrays
 !-----------------------------------------------------------------------
 
 SUBROUTINE CDT_Combine_State(state_A, state_B, mult_A, mult_B, state_new)
-  USE discoflux_GlobalParams
+!~   USE discoflux_GlobalParams
   USE discoflux_CDT, only: Type_CDT_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_CDT_STATE),   INTENT(IN)  :: state_A, state_B
@@ -617,11 +609,10 @@ END SUBROUTINE CDT_Combine_State
 !> Compute the dislocation source terms.
 SUBROUTINE CDT_Src_Calc(cdt_state_old, ddc_state_new, dmb_state_new, all_cdt_props, &
            varrho_src, velocity)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nel, Nslip, Nchar, Nregion, region_mask, Boltz
   USE discoflux_CDT, only: Type_CDT_STATE, Type_CDT_PROPS
   USE discoflux_DDC, only: Type_DDC_STATE
   USE discoflux_DMB, only: Type_DMB_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_CDT_State),         INTENT(IN)  :: cdt_state_old

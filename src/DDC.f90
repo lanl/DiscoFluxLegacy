@@ -6,13 +6,12 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_DDC_routines
-USE discoflux_GlobalParams
-implicit none
+USE discoflux_GlobalParams, only: pi, Nslip, Nchar, Nel, Nnode, Nregion, region_mask
+implicit none (type,external)
 public
 contains
 SUBROUTINE DDC_State_Init(cell_sizes, ddc_state)
   USE discoflux_DDC, only: Type_DDC_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nel), INTENT(IN)  :: cell_sizes
@@ -35,7 +34,6 @@ SUBROUTINE DDC_Update(ddc_state_old, dmb_state, cdt_state,  &
   USE discoflux_DDC, only: Type_DDC_STATE, Type_DDC_PROPS
   USE discoflux_CDT, only: Type_CDT_STATE
   USE discoflux_DMB, only: Type_DMB_STATE, Type_DMB_PROPS
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DDC_STATE),   INTENT(IN) :: ddc_state_old
@@ -75,7 +73,7 @@ SUBROUTINE DDC_Update(ddc_state_old, dmb_state, cdt_state,  &
     e2 = region_mask(iregion,2)      ! region-right-most element ID
     n = e2-e1 + 1                    ! number of elements in region
 
-    call DDC_Compute_Backstress(n,cdt_state%varrho_field(e1:e2,:,:,:), &
+    call Compute_Backstress(n,cdt_state%varrho_field(e1:e2,:,:,:), &
                              all_props_ddc(iregion), all_props_dmb(iregion), dmb_state%vel(e1:e2,:,:), X_ref(e1:e2+1), &
                                        ddc_state_new%tau_i(e1:e2,:,:) )
 
@@ -124,12 +122,11 @@ END SUBROUTINE DDC_Update
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
 !-----------------------------------------------------------------------
 
-SUBROUTINE DDC_Compute_Backstress(n, varrho, ddc_props, dmb_props, vel, X_ref,  &
+SUBROUTINE Compute_Backstress(n, varrho, ddc_props, dmb_props, vel, X_ref,  &
            tau_back)
   USE discoflux_DDC, only: Type_DDC_PROPS
   USE discoflux_DMB, only: Type_DMB_PROPS
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   integer, intent(in)                         :: n
@@ -145,13 +142,13 @@ SUBROUTINE DDC_Compute_Backstress(n, varrho, ddc_props, dmb_props, vel, X_ref,  
 !  Locals:
 !-----------------------------------------------------------------------
   if(ddc_props%backstress_model=='gradient') then
-    call DDC_Gradient_Backstress(n, varrho, ddc_props, X_ref, &
+    call Gradient_Backstress(n, varrho, ddc_props, X_ref, &
          tau_back)
   else if((ddc_props%backstress_model=='zaiser').or.(ddc_props%backstress_model=='zaiser_zero')) then
-    call DDC_Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel, X_ref, &
+    call Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel, X_ref, &
          tau_back)
 !~   elseif(ddc_props%backstress_model.eq.'field') then
-!~     call DDC_Field_Backstress(n, varrho, ddc_props, X_ref, &
+!~     call Field_Backstress(n, varrho, ddc_props, X_ref, &
 !~          tau_back)
   else if((ddc_props%backstress_model=='bypass').or.(ddc_props%backstress_model=='none')) then
     tau_back = 0.d0
@@ -159,19 +156,18 @@ SUBROUTINE DDC_Compute_Backstress(n, varrho, ddc_props, dmb_props, vel, X_ref,  
     call Fatal('unknown backstress_model flag: '//ddc_props%backstress_model)
   end if
 
-END SUBROUTINE DDC_Compute_Backstress
+END SUBROUTINE Compute_Backstress
 
 !-----------------------------------------------------------------------
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
 !-----------------------------------------------------------------------
 
-SUBROUTINE DDC_Zaiser_Backstress_noKappa(vel, ddc_props, dmb_props, tau_back_nokappa)
+SUBROUTINE Zaiser_Backstress_noKappa(vel, ddc_props, dmb_props, tau_back_nokappa)
   USE discoflux_DDC, only: Type_DDC_PROPS
   USE discoflux_DMB, only: Type_DMB_PROPS
   use discoflux_DMB_routines, only: DMB_Compute_Rotation, stroh_dislocation
   use discoflux_utilities, only: operator(.otimes.), Trapz
   use stdlib_math, only: linspace
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), INTENT(IN), DIMENSION(Nslip,Nchar)   :: vel
@@ -250,17 +246,16 @@ SUBROUTINE DDC_Zaiser_Backstress_noKappa(vel, ddc_props, dmb_props, tau_back_nok
     end do !Nslip
   end do !Nchar
 
-END SUBROUTINE DDC_Zaiser_Backstress_noKappa
+END SUBROUTINE Zaiser_Backstress_noKappa
 
 !-----------------------------------------------------------------------
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
 !-----------------------------------------------------------------------
 
-SUBROUTINE DDC_Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel_state, X_ref, &
+SUBROUTINE Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel_state, X_ref, &
            tau_back)
   USE discoflux_DDC, only: Type_DDC_PROPS
   USE discoflux_DMB, only: Type_DMB_PROPS
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   integer, intent(in)                         :: n
@@ -306,7 +301,7 @@ SUBROUTINE DDC_Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel_state, X_r
 
   ! compute only once for zero velocity and store within dmb_state, then retrieve at later time steps
   if (sum(abs(dmb_props%tau_back_nokappa))<1.d-15) then
-    call DDC_Zaiser_Backstress_noKappa(vel_zero(:,:), ddc_props, dmb_props, integral_zero)
+    call Zaiser_Backstress_noKappa(vel_zero(:,:), ddc_props, dmb_props, integral_zero)
     dmb_props%tau_back_nokappa(:,:,:) = integral_zero
   else
     integral_zero = dmb_props%tau_back_nokappa(:,:,:)
@@ -319,7 +314,7 @@ SUBROUTINE DDC_Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel_state, X_r
       integral = integral_zero
     else
       ! TODO: pre-compute & store this for N velocities between vcrit/1000 and vcrit, then interpolate (faster)
-      call DDC_Zaiser_Backstress_noKappa(vel(el,:,:), ddc_props, dmb_props, integral)
+      call Zaiser_Backstress_noKappa(vel(el,:,:), ddc_props, dmb_props, integral)
     end if
   ! estimate grad(kappa) for backstress calculation (dK / dX) note: dK/dS = dK/dX * (dX/ds)
     grad_kappa(el,:,:) = (kappa_face(el+1,:,:)-kappa_face(el,:,:)) / dX(el)
@@ -327,17 +322,16 @@ SUBROUTINE DDC_Zaiser_Backstress(n, varrho, ddc_props, dmb_props, vel_state, X_r
     tau_back(el,:,:)   = integral(1,:,:)*grad_kappa(el,:,:)/rho_total(el,:,:) ! only need x-comp. of integral for 1D problem
   end do  !el
 
-END SUBROUTINE DDC_Zaiser_Backstress
+END SUBROUTINE Zaiser_Backstress
 
 !-----------------------------------------------------------------------
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
 !-----------------------------------------------------------------------
 
-SUBROUTINE DDC_Gradient_Backstress(n, varrho, ddc_props, X_ref, &
+SUBROUTINE Gradient_Backstress(n, varrho, ddc_props, X_ref, &
            tau_back)
   USE discoflux_DDC, only: Type_DDC_PROPS
   use discoflux_DMB_routines, only: DMB_Compute_Rotation
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   integer, intent(in)                         :: n
@@ -387,21 +381,20 @@ SUBROUTINE DDC_Gradient_Backstress(n, varrho, ddc_props, X_ref, &
   ! estimate grad(kappa) for backstress calculation (dK / dX) note: dK/dS = dK/dX * (dX/ds)
     grad_kappa(el,:,:) = (kappa_face(el+1,:,:)-kappa_face(el,:,:)) / dX(el)
     ! Comment: should generalize for anisotropic case and all characters (i.e. prefactor mubLrho will change to prefact(ich)!
-    ! but this is essentially done within the DDC_Zaiser_Backstress() implementation
+    ! but this is essentially done within the Zaiser_Backstress() implementation
     do ich=1,Nchar
       tau_back(el,:,ich)   = mu*burger*Lrho*grad_kappa(el,:,ich)*slip_Sg(1,:)
     end do !ich
   end do  !el
 
-END SUBROUTINE DDC_Gradient_Backstress
+END SUBROUTINE Gradient_Backstress
 
 !-----------------------------------------------------------------------
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
 !-----------------------------------------------------------------------
 
-!~ SUBROUTINE DDC_Field_Backstress(n, varrho, ddc_props, X_ref, tau_back)
+!~ SUBROUTINE Field_Backstress(n, varrho, ddc_props, X_ref, tau_back)
 !~   USE discoflux_DDC, only: Type_DDC_PROPS
-!~   IMPLICIT NONE
 !~ !-----------------------------------------------------------------------
 !~ !  Inputs:
 !~   integer, intent(in)                         :: n
@@ -437,7 +430,7 @@ END SUBROUTINE DDC_Gradient_Backstress
 !~     end do  !ii
 !~   end do  !ich
 
-!~ END SUBROUTINE DDC_Field_Backstress
+!~ END SUBROUTINE Field_Backstress
 
 !-----------------------------------------------------------------------
 !<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><
@@ -447,7 +440,6 @@ END SUBROUTINE DDC_Gradient_Backstress
 !~   ! Compute the Cauchy Principal Value I(x) = Int f(t)/(t-x) dt a<x<b
 !~   ! for functions values f given at locations x.
 !~   use discoflux_utilities, only: Fatal
-!~   IMPLICIT NONE
 !~ !-----------------------------------------------------------------------
 !~ !  Inputs:
 !~   REAL(KIND=8), DIMENSION(Nel),         INTENT(IN)  :: f

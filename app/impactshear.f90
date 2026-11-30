@@ -11,7 +11,8 @@
 PROGRAM impactshear
   use stdlib_math, only: linspace
   ! modules defined in Modules.f90:
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: prog_version, rzero, rnul, pi, debug_cycle, ncycle, Nslip, Nchar, Nel, Nnode, Nregion, &
+                                    region_mask, generate_regions
   USE discoflux_DMB, only: Type_DMB_PROPS, Type_DMB_STATE, Type_DMB_VECTOR_BC
   USE discoflux_CDT, only: Type_CDT_PROPS, Type_CDT_STATE
   USE discoflux_DDC, only: Type_DDC_PROPS, Type_DDC_STATE
@@ -30,7 +31,7 @@ PROGRAM impactshear
   ! module defined in readinputfile.f90:
   use discoflux_readfiles, only: inputdeck, ReadSizes, ReadInput
 !-----------------------------------------------------------------------
-  IMPLICIT NONE
+  implicit none (type,external)
 !-----------------------------------------------------------------------
   type(inputdeck)                :: indat
   REAL(KIND=8), DIMENSION(:,:,:), allocatable :: Aforest !! generalization of `Aint`, used if input variable `Aint`<0

@@ -6,9 +6,9 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_readfiles
-USE discoflux_GlobalParams
+USE discoflux_GlobalParams, only: Boltz, Nchar, Nslip, Nnode, Nel, Nregion, rzero, debug_cycle, prog_version
 use discoflux_utilities, only: Fatal
-implicit none
+implicit none (type,external)
 
 !> elastic constants and their change with pressure and temperature (used for linear extrapolation)
 type :: elasticconstants
@@ -125,8 +125,6 @@ public :: ReadSizes, ReadInput
 contains
 
 SUBROUTINE ReadSizes(jobname)
-implicit none
-
 CHARACTER(*), INTENT(IN) :: jobname
 !------------ local variables:
 integer :: ios
@@ -183,8 +181,6 @@ subroutine ReadInput(jobname,indat)
 
 use dislocdyn_dislocations, only: disloc, phonondrag
 !$   Use omp_lib
-implicit none
-
 CHARACTER(*), INTENT(IN) :: jobname
 !------------ local variables:
 type(disloc) :: disl
