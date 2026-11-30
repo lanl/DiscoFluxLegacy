@@ -6,7 +6,7 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_OUTPUTFILES
-implicit none
+implicit none (type, external)
 private
 public :: Init_All_Field_Output_Files, Close_Field_Files, Print_CDT_State, Print_DDC_State, Print_DMB_State, &
           Write_State, write_history
@@ -15,8 +15,12 @@ contains
 !>  Opens all output files.
 SUBROUTINE Init_All_Field_Output_Files(jobname)
 !-----------------------------------------------------------------------
-  USE discoflux_OUTPUT ! defined in Modules.f90, makes GlobalParams available
-  IMPLICIT NONE
+  ! both defined in Modules.f90
+  use discoflux_GlobalParams, only: Nchar, Nslip
+  use discoflux_OUTPUT, only: unit_dmb_pos, unit_dmb_vel, unit_dmb_acc, unit_stress, unit_vel, unit_vel_x, unit_vel_y, &
+                              unit_vel_z, unit_dis_acc, unit_rho_pos, unit_rho_neg, unit_gamma_acc, unit_const_soln, unit_Fp, &
+                              unit_Fe, unit_Ei, unit_tau, unit_tau_back, unit_temperature, unit_visar, unit_stress_th, &
+                              unit_velocity_th, assign_units
 !-----------------------------------------------------------------------
 !  Inputs:
   CHARACTER(*), intent(in) :: jobname    !!job name
@@ -188,8 +192,7 @@ END SUBROUTINE Init_All_Field_Output_Files
 !>  Opens one output file.
 SUBROUTINE Init_Field_File(jobname, unitnumber, loc, vrb)
 !-----------------------------------------------------------------------
-  USE discoflux_OUTPUT
-  IMPLICIT NONE
+!~   USE discoflux_OUTPUT
 !-----------------------------------------------------------------------
 !  Inputs:
   CHARACTER(*), intent(in) :: jobname      !! job name
@@ -212,14 +215,13 @@ END SUBROUTINE Init_Field_File
 !>  Closes all output files.
 SUBROUTINE Close_Field_Files()
 !-----------------------------------------------------------------------
-  USE discoflux_OUTPUT
-  IMPLICIT NONE
+  USE discoflux_OUTPUT, only: unit_all
 !-----------------------------------------------------------------------
 !  Locals:
   INTEGER :: i
 !-----------------------------------------------------------------------
-  do i=10,27
-    close(unit=i)
+  do i=1,size(unit_all)
+    close(unit=unit_all(i))
   end do  !i
 
 END SUBROUTINE Close_Field_Files
@@ -235,7 +237,6 @@ SUBROUTINE Write_State(iinc, dmb_state_new, cdt_state_new, ddc_state_new)
   USE discoflux_DMB, only: Type_DMB_STATE
   USE discoflux_CDT, only: Type_CDT_STATE
   USE discoflux_DDC, only: Type_DDC_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   INTEGER, intent(in)               :: iinc
@@ -369,7 +370,6 @@ subroutine write_history(ipOut, dmb_state_new) !, cdt_state_new, ddc_state_new)
   USE discoflux_DMB, only: Type_DMB_STATE
 !~   USE discoflux_CDT, only: Type_CDT_STATE
 !~   USE discoflux_DDC, only: Type_DDC_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DMB_STATE), intent(in)  :: dmb_state_new
@@ -398,10 +398,9 @@ end subroutine write_history
 !>  Print DDC state to terminal.
 SUBROUTINE Print_DDC_State(ddc_state,ich)
 !-----------------------------------------------------------------------
-  USE discoflux_GlobalParams
-  USE discoflux_OUTPUT
+  USE discoflux_GlobalParams, only: Nel, Nslip, Nchar
+!~   USE discoflux_OUTPUT
   USE discoflux_DDC, only: Type_DDC_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DDC_STATE), intent(in)         :: ddc_state
@@ -460,10 +459,9 @@ END SUBROUTINE Print_DDC_State
 !>  Print DMB state to terminal.
 SUBROUTINE Print_DMB_State(dmb_state,ich)
 !-----------------------------------------------------------------------
-  USE discoflux_GlobalParams
-  USE discoflux_OUTPUT
+  USE discoflux_GlobalParams, only: Nel, Nnode, Nslip, Nchar
+!~   USE discoflux_OUTPUT
   USE discoflux_DMB, only: Type_DMB_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DMB_STATE), intent(in)   :: dmb_state
@@ -576,10 +574,9 @@ END SUBROUTINE Print_DMB_State
 !>  Print CDT state to terminal.
 SUBROUTINE Print_CDT_State(cdt_state,ich)
 !-----------------------------------------------------------------------
-  USE discoflux_GlobalParams
-  USE discoflux_OUTPUT
+  USE discoflux_GlobalParams, only: Nel, Nnode, Nslip, Nchar
+!~   USE discoflux_OUTPUT
   USE discoflux_CDT, only: Type_CDT_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_CDT_STATE), intent(in)     :: cdt_state

@@ -8,7 +8,7 @@
 MODULE discoflux_GlobalParams
   IMPLICIT NONE
   public
-  CHARACTER(32), PARAMETER :: prog_version="2026.11.16"
+  CHARACTER(32), PARAMETER :: prog_version="2026.11.30"
   real(8) :: Boltz = 1.380649d-20 !! Boltzmann constant in mJ/K
   INTEGER :: Nel   = 1500
   INTEGER :: Nnode = 1501
@@ -306,10 +306,12 @@ MODULE discoflux_OUTPUT
     integer, DIMENSION(:), allocatable :: unit_gamma_acc
     integer :: unit_stress_th   = 270
     integer :: unit_velocity_th = 280
+    integer, DIMENSION(:), allocatable :: unit_all
 
 
     CONTAINS
       SUBROUTINE assign_units()
+        integer :: Nunits
         allocate(unit_vel(Nchar), unit_vel_x(Nchar), unit_vel_y(Nchar), unit_vel_z(Nchar))
         allocate(unit_dis_acc(Nchar), unit_rho_pos(Nchar), unit_rho_neg(Nchar), unit_gamma_acc(Nchar))
         unit_vel         = 1000+characters(:Nchar)
@@ -320,7 +322,18 @@ MODULE discoflux_OUTPUT
         unit_rho_pos     = 6000+characters(:Nchar)
         unit_rho_neg     = 7000+characters(:Nchar)
         unit_gamma_acc   = 8000+characters(:Nchar)
-        RETURN
+        Nunits = 14+8*Nchar
+        allocate(unit_all(Nunits))
+        unit_all(:14) = [unit_dmb_pos,unit_dmb_vel,unit_dmb_acc,unit_stress,unit_const_soln,unit_Fp,unit_Fe,unit_Ei,unit_tau,&
+                    unit_tau_back,unit_temperature,unit_visar,unit_stress_th,unit_velocity_th]
+        unit_all(15:14+Nchar) = unit_vel
+        unit_all(15+Nchar:14+2*Nchar) = unit_vel_x
+        unit_all(15+2*Nchar:14+3*Nchar) = unit_vel_y
+        unit_all(15+3*Nchar:14+4*Nchar) = unit_vel_z
+        unit_all(15+4*Nchar:14+5*Nchar) = unit_dis_acc
+        unit_all(15+5*Nchar:14+6*Nchar) = unit_rho_pos
+        unit_all(15+6*Nchar:14+7*Nchar) = unit_rho_neg
+        unit_all(15+7*Nchar:14+8*Nchar) = unit_gamma_acc
       END SUBROUTINE assign_units
 END MODULE discoflux_OUTPUT
 
