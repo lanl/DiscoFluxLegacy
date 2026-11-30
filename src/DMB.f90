@@ -6,7 +6,7 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_DMB_routines
-implicit none
+implicit none (type, external)
 private
 interface operator(.voigt.)
   module procedure Voigt43to26
@@ -21,8 +21,6 @@ contains
 SUBROUTINE DMB_Init_EOS(Dhat)
   use discoflux_utilities, only: CumTrapz
   use stdlib_math, only: linspace
-  IMPLICIT NONE
-
 !-----------------------------------------------------------------------
 !  Outputs:
   REAL(KIND=8), DIMENSION(7999,2), INTENT(OUT) :: Dhat
@@ -49,10 +47,9 @@ END SUBROUTINE DMB_Init_EOS
 SUBROUTINE DMB_Compute_EOS(eos_props, detF, temperature, &
            PRESSURE, FREE_ENERGY, ENTROPY, THERMO_COEFFS)
 !-----------------------------------------------------------------------
-  use discoflux_GlobalParams
+  use discoflux_GlobalParams, only: debug_cycle, current_el, ncycle
   USE discoflux_DMB, only: Type_DMB_EOS
   use discoflux_utilities, only: Interp1D
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DMB_EOS), INTENT(IN)           :: eos_props
@@ -209,9 +206,8 @@ END SUBROUTINE DMB_Compute_EOS
 !-----------------------------------------------------------------------
 
 SUBROUTINE DMB_State(times, state)
-  USE discoflux_GlobalParams
+!~   USE discoflux_GlobalParams
   USE discoflux_DMB, only: Type_DMB_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3),     INTENT(IN)    :: times
@@ -257,9 +253,8 @@ END SUBROUTINE DMB_State
 
 SUBROUTINE DMB_State_Init(times, X_ref, x, xdot, xddot, Fp, Fe, T, &
            DMB_State)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nel, Nnode
   USE discoflux_DMB, only: Type_DMB_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3),       INTENT(IN)    :: times
@@ -317,8 +312,6 @@ END SUBROUTINE DMB_State_Init
 !> "active" rotation matrix is defined such that E_i = R_ij * e_j where
 !> e_i are the crystal base vectors and E_j are the global or "sample" base vectors
 pure SUBROUTINE DMB_Compute_Rotation(euler_angle, rot)
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3),           INTENT(IN)    :: euler_angle
 !-----------------------------------------------------------------------
@@ -357,8 +350,6 @@ END SUBROUTINE DMB_Compute_Rotation
 !> form a fourth order elasticity tensor from elastic constants (in crystal basis)
 !> and rotate into global basis
 pure subroutine DMB_form_elasticity(Cg, rotMat, elastic_constants, temperature, pressure)
-
-implicit none
 
 REAL(KIND=8), intent(in   ) :: rotMat(3,3)
 REAL(KIND=8), intent(in   ) :: elastic_constants(3,3)
@@ -438,8 +429,6 @@ end subroutine DMB_form_elasticity
 
 !>  Convert a 3x3x3x3 symmetric 4th order tensor to a 6x6 2nd order tensor
 pure function Voigt43to26(A4) result(A2)
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3,3,3), INTENT(IN)  :: A4
 !-----------------------------------------------------------------------
@@ -466,8 +455,6 @@ end function Voigt43to26
 
 !>  Convert a 6x6 2nd order tensor to a 3x3x3x3 symmetric 4th order tensor
 pure function Voigt26to43(A2) result(A4)
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(6,6),     INTENT(IN) :: A2
 !-----------------------------------------------------------------------
@@ -519,8 +506,6 @@ end function Voigt26to43
 
 !>  Invert a 3x3x3x3 symmetric tensor.
 SUBROUTINE DMB_Invert_Tensor43(A,Ainv)
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3,3,3), INTENT(IN)  :: A
 !-----------------------------------------------------------------------
@@ -569,7 +554,6 @@ END SUBROUTINE DMB_Invert_Tensor43
 SUBROUTINE DMB_Invert_Tensor26(A,Ainv)
   use stdlib_linalg_lapack, only: getrf, getri
   use discoflux_utilities, only: Fatal
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(6,6), INTENT(IN)  :: A
@@ -608,9 +592,8 @@ END SUBROUTINE DMB_Invert_Tensor26
 
 !>  Populate the slip system normals and directions.
 SUBROUTINE DMB_get_slip_system(name, slip_M_out, slip_S_out, slip_V, line_T, rotM, Aforest)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, pi
   use discoflux_utilities, only: Fatal, operator(.cross.), RotAlign
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   CHARACTER(*), INTENT(IN) :: name !! Structure
@@ -870,9 +853,8 @@ END SUBROUTINE DMB_get_slip_system
 
 SUBROUTINE xtal_Update_Stress(F_new, Fp_old, F_i, Cg, slip_Sg, slip_Mg, dgamma, &
            cauchy_new, Fe_new, Fp_new)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, debug_cycle, current_el, ncycle
   use discoflux_utilities, only: Identity, DetInv3x3, operator(.det.), expmat
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3),           INTENT(IN)    :: F_new
@@ -956,10 +938,9 @@ END SUBROUTINE xtal_Update_Stress
 SUBROUTINE Compute_Velocities(sigma, tau_b, temp, Fe, slip_Sg, slip_Mg, rho,  props, &
            detF, pressure, vel, tau)
 
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar
   USE discoflux_DMB, only: Type_DMB_PROPS
   use discoflux_utilities, only: DetInv3x3
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3),           INTENT(IN)    :: sigma
@@ -1015,9 +996,8 @@ END SUBROUTINE Compute_Velocities
 SUBROUTINE Dislocation_Velocity(tau_eff, temp, rho,  props, detF, pressure, &
            vel)
 
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, Boltz
   USE discoflux_DMB, only: Type_DMB_PROPS
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(Nslip),         INTENT(IN)    :: tau_eff
@@ -1164,10 +1144,9 @@ SUBROUTINE RK_Rates(dt, temp, F_old, F_new, Fe_old, Fp_old, cauchy_old, J_new, p
            field_variables, slip_Sg, slip_Mg, Cg, props, &
            gamma_dot, error)
 
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, debug_cycle, current_el, ncycle
   USE discoflux_DMB, only: Type_DMB_FIELD_VARIABLES, Type_DMB_PROPS
   use discoflux_utilities, only: Identity
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8),                           INTENT(IN)    :: dt, J_new, pressure
@@ -1327,10 +1306,9 @@ SUBROUTINE RK_SubIncrement(dt, T_old,  F_old, F_new, J_new, pressure, Fe_old, &
                Fp_old, cauchy_old, field_variables, slip_Sg, slip_Mg, Cmat, props, &
                cauchy, Fe_new, Fp_new, dgamma, Nsub, icutback)
 
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, current_el, debug_cycle, ncycle, debug_element
   USE discoflux_DMB, only: Type_DMB_FIELD_VARIABLES, Type_DMB_PROPS
   use discoflux_utilities, only: Identity
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8),                           INTENT(IN)    :: dt, J_new, pressure
@@ -1510,11 +1488,10 @@ END SUBROUTINE RK_SubIncrement
 
 !>Computes the dislocation displacement gradient field according to the integral method
 SUBROUTINE stroh_dislocation(props,vel,resolution,uij,Sb,Bb,Cmat)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, pi
   USE discoflux_DMB, only: Type_DMB_PROPS
   use discoflux_utilities, only: Identity, elbrak, Trapz, DetInv3x3
   use stdlib_math, only: linspace
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DMB_PROPS),             INTENT(IN)    :: props
@@ -1643,11 +1620,10 @@ END SUBROUTINE stroh_dislocation
 SUBROUTINE Constitutive_DMB( &
            F_new, F_old, T_old, cauchy_old, Fp_old, Fe_old, field_variables, dt, props, elem_len, &
            cauchy, vel, vel_x, vel_y, vel_z, T_new, Fp_new, Fe_new, tau, dgamma, Nsub, i_cutback)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nslip, Nchar, current_el, debug_cycle, ncycle
   USE discoflux_DMB, only: Type_DMB_FIELD_VARIABLES, Type_DMB_PROPS
   use discoflux_EOS, only: EOS_Shock_Heat
   use discoflux_utilities, only: DetInv3x3, operator(.det.)
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3),           INTENT(IN)    :: F_new
@@ -1899,11 +1875,10 @@ END SUBROUTINE Constitutive_DMB
 SUBROUTINE DMB_Update_State(state_old, dt, mass_array, xdot_bc, force_bc, &
            all_props_dmb, cdt_state, ddc_state,                           &
            state_new, xdot_acc_bc)
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: Nnode, Nel, Nregion, Nslip, Nchar, current_el, region_mask
   USE discoflux_DMB, only: Type_DMB_STATE, Type_DMB_VECTOR_BC, Type_DMB_PROPS, Type_DMB_FIELD_VARIABLES
   USE discoflux_CDT, only: Type_CDT_STATE
   USE discoflux_DDC, only: Type_DDC_STATE
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DMB_STATE),             INTENT(IN)    :: state_old

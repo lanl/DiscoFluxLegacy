@@ -232,8 +232,10 @@ END SUBROUTINE Close_Field_Files
 
 SUBROUTINE Write_State(iinc, dmb_state_new, cdt_state_new, ddc_state_new)
 !-----------------------------------------------------------------------
-  USE discoflux_GlobalParams
-  USE discoflux_OUTPUT
+  USE discoflux_GlobalParams, only: Nel, Nslip, Nchar, Nnode
+  USE discoflux_OUTPUT, only: unit_dmb_pos, unit_dmb_vel, unit_dmb_acc, unit_stress, unit_vel, unit_vel_x, unit_vel_y, &
+                              unit_vel_z, unit_dis_acc, unit_rho_pos, unit_rho_neg, unit_gamma_acc, unit_const_soln, unit_Fp, &
+                              unit_Fe, unit_Ei, unit_tau, unit_tau_back, unit_temperature
   USE discoflux_DMB, only: Type_DMB_STATE
   USE discoflux_CDT, only: Type_CDT_STATE
   USE discoflux_DDC, only: Type_DDC_STATE
@@ -365,8 +367,8 @@ END SUBROUTINE Write_State
 
 subroutine write_history(ipOut, dmb_state_new) !, cdt_state_new, ddc_state_new)
 !-----------------------------------------------------------------------
-  USE discoflux_GlobalParams
-  USE discoflux_OUTPUT
+  USE discoflux_GlobalParams, only: Nnode
+  USE discoflux_OUTPUT, only: unit_visar, unit_stress_th, unit_velocity_th
   USE discoflux_DMB, only: Type_DMB_STATE
 !~   USE discoflux_CDT, only: Type_CDT_STATE
 !~   USE discoflux_DDC, only: Type_DDC_STATE

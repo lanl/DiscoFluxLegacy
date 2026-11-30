@@ -6,7 +6,7 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_UTILITIES
-implicit none
+implicit none (type, external)
 public
 interface operator(.cross.)
   module procedure Cross
@@ -25,8 +25,6 @@ contains
 !>  Given vector F(X), coordinate vector X, and query location `Xwant`,
 !>    return `Fwant`=`F`(`Xwant`) using linear interpolation.
 pure SUBROUTINE Interp1D(Xwant, n, X, F, Fwant)
-
-  IMPLICIT NONE
   REAL(KIND=8), intent(in)               :: Xwant
   INTEGER, intent(in)         :: n
   REAL(KIND=8), DIMENSION(n), intent(in) :: X, F
@@ -74,8 +72,6 @@ END SUBROUTINE Interp1D
 !>  Given a query coordinate `Xwant`, find which interval in input `X`
 !>    contains `Xwant` and return it as `i`
 pure SUBROUTINE FindInterval(X, n, Xwant, i)
-
-  IMPLICIT NONE
   INTEGER, intent(in)  :: n
   REAL(KIND=8), DIMENSION(n), intent(in) :: X
   REAL(KIND=8), intent(in) :: Xwant
@@ -109,8 +105,6 @@ END SUBROUTINE FindInterval
 !>  Integrate F(X) along X using trapezoidal rule
 !>  Return Integral
 pure SUBROUTINE Trapz(n, F, X, Integral)
-
-  IMPLICIT NONE
   INTEGER, INTENT(IN) :: n
   REAL(KIND=8), INTENT(IN), DIMENSION(n)  :: F, X
   REAL(KIND=8), INTENT(OUT) :: Integral
@@ -126,8 +120,6 @@ END SUBROUTINE Trapz
 !>  Integrate F(X) along X using trapezoidal rule
 !>  Return Integral, which is the cumulative integral at each interval
 pure SUBROUTINE CumTrapz(n, F, X, Integral)
-
-  IMPLICIT NONE
   INTEGER, intent(in) :: n
   REAL(KIND=8), DIMENSION(n), intent(in)  :: F, X
   REAL(KIND=8), DIMENSION(n-1), intent(out) :: Integral
@@ -159,8 +151,6 @@ END SUBROUTINE CumTrapz
 
 !>  Return identity Identity(n,n)
 pure function Identity(n)
-
-  IMPLICIT NONE
   INTEGER, intent(in) :: n
   REAL(KIND=8), DIMENSION(n,n)  :: Identity
   INTEGER :: i
@@ -178,9 +168,6 @@ end function Identity
 
 !>  Return determinant for 3x3 REAL(KIND=8) array A
 pure FUNCTION Det3x3(A)
-!-----------------------------------------------------------------------
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3), INTENT(IN)  :: A
 !-----------------------------------------------------------------------
@@ -199,9 +186,6 @@ END FUNCTION Det3x3
 
 !>  Return determinant and inverse of 3x3 REAL(KIND=8) array A
 pure SUBROUTINE DetInv3x3(A,D,AINV)
-!-----------------------------------------------------------------------
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3), INTENT(IN)  :: A
 !-----------------------------------------------------------------------
@@ -246,9 +230,6 @@ END SUBROUTINE DetInv3x3
 
 !>  Return outer product AB of vectors a and b.
 pure function Outer_Product3(a,b) result(AB)
-!-----------------------------------------------------------------------
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3), INTENT(IN)  :: a, b
 !-----------------------------------------------------------------------
@@ -282,9 +263,6 @@ pure function Cross(a,b) result(axb)
 !-----------------------------------------------------------------------
 !> Compute the bracket (a,b) := `a.Cmat.b`, where `Cmat` is a tensor of 2nd order elastic constants.
 pure SUBROUTINE ElBrak(a,b,Cmat,AB)
-!-----------------------------------------------------------------------
-  IMPLICIT NONE
-!-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3), INTENT(IN)  :: a, b
   REAL(KIND=8), DIMENSION(3,3,3,3), INTENT(IN)  :: Cmat
@@ -314,7 +292,6 @@ END SUBROUTINE ElBrak
 pure SUBROUTINE Invert_Tensor(A,n,Ainv)
 !-----------------------------------------------------------------------
   use stdlib_linalg_lapack, only: getrf, getri
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   INTEGER, INTENT(IN) :: n
@@ -360,7 +337,6 @@ END SUBROUTINE Invert_Tensor
 function ExpMat(A,order) result(expA)
 !-----------------------------------------------------------------------
   use stdlib_linalg, only: expm
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   REAL(KIND=8), DIMENSION(3,3), INTENT(IN)  :: A
@@ -397,7 +373,6 @@ end function ExpMat
 
 !> generate rotation matrix Mat that rotates by angle phi around unit vector vec
 pure SUBROUTINE RotAround(vec,phi,Mat)
-  IMPLICIT NONE
   ! Inputs
   REAL(KIND=8), INTENT(IN) :: vec(3), phi
   ! Outputs
@@ -421,7 +396,6 @@ END SUBROUTINE RotAround
 
 !> generate rotation matrix `Mat` that rotates unit vector `old` into unit vector `new`
 pure SUBROUTINE RotInto(old,new,Mat)
-  IMPLICIT NONE
   ! Inputs
   REAL(KIND=8), DIMENSION(3), INTENT(IN) :: old,new
   ! Outputs
@@ -450,8 +424,7 @@ END SUBROUTINE RotInto
 
 !> generate rotation matrix that aligns unit vectors n with y and t with z, assuming n.t=0=y.z
 pure SUBROUTINE RotAlign(n,t,y,z,Mat)
-  USE discoflux_GlobalParams
-  IMPLICIT NONE
+  USE discoflux_GlobalParams, only: pi
   ! Inputs
   REAL(KIND=8), DIMENSION(3), INTENT(IN) :: n,t,y,z
   ! Outputs
@@ -484,9 +457,8 @@ END SUBROUTINE RotAlign
 
 SUBROUTINE readcmdline(jobname)
   use stdlib_version, only : get_stdlib_version
-  USE discoflux_GlobalParams
+  USE discoflux_GlobalParams, only: prog_version, Nel, Nregion, Nslip, Nchar
 !$   Use omp_lib
-  IMPLICIT NONE
   ! Output
   CHARACTER(:), INTENT(OUT), allocatable :: jobname
   ! Locals
@@ -537,7 +509,6 @@ END SUBROUTINE readcmdline
 !>  Termination routine.  Print the message and stop.
 SUBROUTINE Fatal(message)
 
-  IMPLICIT NONE
   character(*), intent(in) :: message
 !-----------------------------------------------------------------------
   write(*,10) message

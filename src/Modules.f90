@@ -6,7 +6,7 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 MODULE discoflux_GlobalParams
-  IMPLICIT NONE
+  implicit none (type,external)
   public
   CHARACTER(32), PARAMETER :: prog_version="2026.11.30"
   real(8) :: Boltz = 1.380649d-20 !! Boltzmann constant in mJ/K
@@ -44,7 +44,6 @@ MODULE discoflux_GlobalParams
       allocate(characters(Nchar))
       characters = [(ith_character,ith_character=1,Nchar)]
 
-      RETURN
     END SUBROUTINE generate_regions
 
 END MODULE discoflux_GlobalParams
@@ -54,8 +53,8 @@ END MODULE discoflux_GlobalParams
 !-----------------------------------------------------------------------
 
 MODULE discoflux_CDT
-  USE discoflux_GlobalParams
-  implicit none
+  USE discoflux_GlobalParams, only: Nchar, Nslip, Nel, Nnode
+  implicit none (type,external)
   private
 !-----------------------------------------------------------------------
   TYPE, public :: Type_CDT_PROPS
@@ -105,8 +104,8 @@ END MODULE discoflux_CDT
 !-----------------------------------------------------------------------
 
 MODULE discoflux_DDC
-  USE discoflux_GlobalParams
-  implicit none
+  USE discoflux_GlobalParams, only: Nchar, Nslip, Nel
+  implicit none (type,external)
   private
 !-----------------------------------------------------------------------
   TYPE, public :: Type_DDC_PROPS
@@ -150,8 +149,8 @@ END MODULE discoflux_DDC
 !-----------------------------------------------------------------------
 
 MODULE discoflux_DMB
-  USE discoflux_GlobalParams
-  implicit none
+  USE discoflux_GlobalParams, only: Nchar, Nslip, Nel, Nnode
+  implicit none (type,external)
   private
 !-----------------------------------------------------------------------
   TYPE, public :: Type_DMB_EOS
@@ -285,8 +284,8 @@ END MODULE discoflux_DMB
 !-----------------------------------------------------------------------
 
 MODULE discoflux_OUTPUT
-  USE discoflux_GlobalParams
-  implicit none
+  USE discoflux_GlobalParams, only: Nchar, Nslip, characters
+  implicit none (type,external)
   public
 !-----------------------------------------------------------------------
     INTEGER :: unit_dmb_pos     = 100

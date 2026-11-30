@@ -6,7 +6,7 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_EOS
-implicit none
+implicit none (type, external)
 public
 contains
 !-----------------------------------------------------------------------
@@ -17,9 +17,8 @@ contains
 pure SUBROUTINE EOS_Shock_Heat(props, thermo_coeffs, bulk_q, detFnew, detFold, temperature, &
            dTemp)
 
-  USE discoflux_GlobalParams
+!~   USE discoflux_GlobalParams
   USE discoflux_DMB, only: Type_DMB_EOS
-  IMPLICIT NONE
 !-----------------------------------------------------------------------
 !  Inputs:
   TYPE(Type_DMB_EOS),               INTENT(IN)    :: props

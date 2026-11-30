@@ -6,17 +6,15 @@
 ! irrevocable worldwide license in this material to reproduce, prepare. derivative works, distribute copies to the public, perform
 ! publicly and display publicly, and to permit others to do so.
 module discoflux_readfiles
-USE discoflux_GlobalParams
+USE discoflux_GlobalParams, only: Boltz, Nchar, Nslip, Nnode, Nel, Nregion, rzero, debug_cycle, prog_version
 use discoflux_utilities, only: Fatal
-implicit none
+implicit none (type,external)
 
 private
 public :: ReadSizes, ReadInput
 contains
 
 SUBROUTINE ReadSizes(jobname)
-implicit none
-
 CHARACTER(*), INTENT(IN) :: jobname
 !------------ local variables:
 integer :: ios
@@ -80,8 +78,6 @@ SUBROUTINE ReadInput(jobname, simulation_type, B0, C11, C12, C44, CDT_update, CD
   backstress_model)
 
 !$   Use omp_lib
-implicit none
-
 CHARACTER(*), INTENT(IN) :: jobname
 !------------ local variables:
 integer :: ios, j, ich, j_eul
