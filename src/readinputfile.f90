@@ -562,7 +562,7 @@ subroutine readtomlinput(fname,indat)
   allocate(indat%DP%B0(Nchar), indat%DP%wave_vel(Nchar), indat%euler_angle(Nregion,3))
   allocate(indat_default%DP%B0(Nchar), indat_default%DP%wave_vel(Nchar), indat_default%euler_angle(Nregion,3))
   do j=1,Nregion
-    indat_default%euler_angle(j,:) = (/0d0, 0.d0, 0.d0/)
+    indat%euler_angle(j,:) = (/0d0, 0.d0, 0.d0/)
   end do
   indat%DP%wave_vel(:) = 0.d0
   indat%DP%B0 = 3.d-11 ! default value for low velocity drag coefficient is a rough order-of-magnitude estimate
