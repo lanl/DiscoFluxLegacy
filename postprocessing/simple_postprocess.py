@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 A postprocessing script for DiscoFlux Legacy that will generate a number of plots from the output data.
-python 3.10 or higher required
+python 3.11 or higher required
 Also: plot_model_stress=True requires PyDislocDyn >=1.4.0
 © 2026. Triad National Security, LLC. All rights reserved.
 This program was produced under U.S. Government contract 89233218CNA000001 for Los Alamos National Laboratory (LANL), 
@@ -13,6 +13,7 @@ publicly and display publicly, and to permit others to do so.
 """
 import sys
 import os
+import tomllib
 import numpy as np
 from scipy.signal import argrelextrema
 from scipy.optimize import fmin
@@ -62,15 +63,26 @@ if len(sys.argv) == 2:
 else:
     print(f"USAGE: {os.path.basename(__file__)} 'jobname'")
     sys.exit()
-    
+
+if str(jobname)[-5:] == ".toml":
+    with  open(jobname,"rb") as f1:
+        inputdata = tomllib.load(f1)
+    jobname = str(jobname)[:-5]
+    rho0 = inputdata['dislocationprops']['rho0']
+    for k,v in inputdata['dislocationprops'].items():
+        inputdata[k] = v
+    for k,v in inputdata['elasticconstants'].items():
+        inputdata[k] = v
+else:
+    try:
+        inputdata = readfortraninput(jobname)
+    except FileNotFoundError:
+        fname = 'input_parameters.'+jobname+'.dat'
+        inputdata = readfortraninput(fname)
+    rho0 = inputdata['rho0']
+
 ## determine Nchar from number of .ip.dis_vel.{}.F90txt files for jobname (hence no longer necessary to edit default value of mkinput.py)
 Nchar = len([X for X in os.listdir('.') if jobname + ".ip.dis_vel_x" in X and "F90txt" in X])
-try:
-    inputdata = readfortraninput(jobname)
-except FileNotFoundError:
-    fname = 'input_parameters.'+jobname+'.dat'
-    inputdata = readfortraninput(fname)
-rho0 = inputdata['rho0']
 L0 = inputdata['L0']
 if 'Nchar' in inputdata: 
     Nchar = int(inputdata['Nchar'])

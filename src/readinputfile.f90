@@ -120,7 +120,7 @@ type, public :: inputdeck
 end type inputdeck
 
 private
-public :: ReadSizes, ReadInput
+public :: ReadSizes, ReadInput, readtomlinput
 contains
 
 SUBROUTINE ReadSizes(jobname)
@@ -498,4 +498,276 @@ subroutine printinput(indat)
   end do
   print*,"done reading input"
 end subroutine printinput
+
+subroutine readtomlinput(fname,indat)
+  use, intrinsic :: iso_fortran_env, only: stderr => error_unit
+  use tomlf, only: toml_table, toml_error, toml_load, get_value, toml_array
+  use dislocdyn_dislocations, only: disloc, phonondrag
+  !$   Use omp_lib
+  CHARACTER(*), INTENT(IN) :: fname
+  !------------ local variables:
+  type(toml_table), allocatable :: table
+  type(toml_table), pointer     :: pt_table
+  type(toml_error), allocatable :: terror
+  type(toml_array), pointer     :: ta_tmp
+  real(8), allocatable :: drag(:,:), vlim(:,:), ar_tmp(:)
+  type(inputdeck) :: indat_default
+  real(8) :: tmp, lat_a, Millerb(3), Millern0(3)
+  integer :: j, i_tmp
+  character(len=:), allocatable :: c_tmp
+  type(disloc) :: disl
+  !--------------------------- outputs:
+  type(inputdeck), intent(out) :: indat
+
+  call toml_load(table,fname,error=terror)
+  if (allocated(terror)) then
+    write (stderr, '(a)') terror%message
+    error stop 1
+  end if
+  if (.not. allocated(table)) then
+    write (stderr, '(a)') "Error: Failed to allocate TOML table."
+    error stop 1
+  end if
+  print*,"program version: ",prog_version
+  print*, "reading ", fname
+
+  call get_value(table, "Nregion", i_tmp, default=Nregion)
+  Nregion = i_tmp
+  call get_value(table, "Nel", i_tmp, default=Nel)
+  Nel = i_tmp
+  call get_value(table, "Nchar", i_tmp, default=Nchar)
+  Nchar = i_tmp
+  call get_value(table, "Nslip", i_tmp, default=Nslip)
+  Nslip = i_tmp
+  call get_value(table, "boltz", tmp, default=Boltz)
+  Boltz = tmp
+  call get_value(table, "debug_cycle", i_tmp, default=debug_cycle)
+  if (debug_cycle /= 0) then
+    debug_cycle = i_tmp
+    print*,"setting debug_cycle=",debug_cycle
+  end if
+  call get_value(table, "crystalstruct", c_tmp, default=indat_default%crystalstruct)
+  indat%crystalstruct = c_tmp
+
+  Nnode = Nel+1
+  if(indat%crystalstruct == "fcc") then
+    Nslip = 12
+  else if(indat%crystalstruct == "bcc") then
+    Nslip = 48
+  else
+    call Fatal('Bad structure type: crystal symmetry '//indat%crystalstruct//' unkown/not implemented')
+  end if
+  print*,"Nregion ",Nregion," Nel ",Nel," Nchar ",Nchar
+
+  allocate(indat%DP%B0(Nchar), indat%DP%wave_vel(Nchar), indat%euler_angle(Nregion,3))
+  allocate(indat_default%DP%B0(Nchar), indat_default%DP%wave_vel(Nchar), indat_default%euler_angle(Nregion,3))
+  do j=1,Nregion
+    indat_default%euler_angle(j,:) = (/0d0, 0.d0, 0.d0/)
+  end do
+  indat%DP%wave_vel(:) = 0.d0
+  indat%DP%B0 = 3.d-11 ! default value for low velocity drag coefficient is a rough order-of-magnitude estimate
+
+  call get_value(table, "echoinput", indat%echoinput, default=indat_default%echoinput)
+  call get_value(table, "simulation_type", c_tmp, default=indat_default%simulation_type)
+  indat%simulation_type = c_tmp
+  call get_value(table, "L0", indat%L0, default=indat_default%L0)
+  call get_value(table, "dt0", indat%dt0, default=indat_default%dt0)
+  call get_value(table, "dt_output", indat%dt_output, default=indat_default%dt_output)
+  call get_value(table, "impact_angle", indat%impact_angle, default=indat_default%impact_angle)
+  call get_value(table, "impact_velocity", indat%impact_velocity, default=indat_default%impact_velocity)
+  call get_value(table, "impact_force", indat%impact_force, default=indat_default%impact_force)
+  call get_value(table, "impact_acc_time", indat%impact_acc_time, default=indat_default%impact_acc_time)
+  call get_value(table, "internal_strain_flag", indat%internal_strain_flag, default=indat_default%internal_strain_flag)
+  call get_value(table, "rhobar0", indat%rhobar0, default=indat_default%rhobar0)
+  call get_value(table, "t_stop", indat%t_stop, default=indat_default%t_stop)
+  call get_value(table, "t_vel", indat%t_vel, default=indat_default%t_vel)
+  call get_value(table, "temperature0", indat%temperature0, default=indat_default%temperature0)
+  call get_value(table, "MaxIter", indat%MaxIter, default=indat_default%MaxIter)
+  call get_value(table, "ipOut", indat%ipOut, default=indat_default%ipOut)
+!~   call get_value(table, "all_euler_angles", indat%euler_angle, default=indat_default%euler_angle) ! TODO: implement
+
+  ! elasticconstants section
+  call get_value(table, "elasticconstants", pt_table)
+  call get_value(pt_table, "cijk", ta_tmp)
+  if (associated(ta_tmp)) then
+    call get_value(ta_tmp, ar_tmp)
+    if (size(ar_tmp)==6) then
+      indat%EC%cijk = ar_tmp
+    else if (size(ar_tmp)>0) then
+      error stop "cijk must be a length-6 array; only cubic crystals are supported at this time."
+    end if
+  end if
+  call get_value(pt_table, "C11", indat%EC%C11, default=indat_default%EC%C11)
+  call get_value(pt_table, "C12", indat%EC%C12, default=indat_default%EC%C12)
+  call get_value(pt_table, "C44", indat%EC%C44, default=indat_default%EC%C44)
+  call get_value(pt_table, "CP11", indat%EC%CP11, default=indat_default%EC%CP11)
+  call get_value(pt_table, "CP12", indat%EC%CP12, default=indat_default%EC%CP12)
+  call get_value(pt_table, "CP44", indat%EC%CP44, default=indat_default%EC%CP44)
+  call get_value(pt_table, "CT11", indat%EC%CT11, default=indat_default%EC%CT11)
+  call get_value(pt_table, "CT12", indat%EC%CT12, default=indat_default%EC%CT12)
+  call get_value(pt_table, "CT44", indat%EC%CT44, default=indat_default%EC%CT44)
+
+  ! dislocationprops section
+  call get_value(table, "dislocationprops", pt_table)
+  call get_value(pt_table, "B0", ta_tmp)
+  if (associated(ta_tmp)) then
+    call get_value(ta_tmp, ar_tmp)
+    if (size(ar_tmp)==size(indat%DP%B0)) then
+      indat%DP%B0 = ar_tmp
+    else if (size(ar_tmp)==1) then
+      indat%DP%B0 = ar_tmp(1)
+    else if (size(ar_tmp)>0) then
+      error stop "B0 has wrong size; must be 1 or Nchar"
+    end if
+  end if
+  call get_value(pt_table, "wave_vel", ta_tmp)
+  if (associated(ta_tmp)) then
+    call get_value(ta_tmp, ar_tmp)
+    if (size(ar_tmp)==size(indat%DP%wave_vel)) then
+      indat%DP%wave_vel = ar_tmp
+    else if (size(ar_tmp)==1) then
+      indat%DP%wave_vel = ar_tmp(1)
+    else if (size(ar_tmp)>0) then
+      error stop "wave_vel has wrong size; must be 1 or Nchar"
+    end if
+  end if
+  call get_value(pt_table, "burger", indat%DP%burger, default=indat_default%DP%burger)
+  call get_value(pt_table, "mu", indat%DP%mu, default=indat_default%DP%mu)
+  call get_value(pt_table, "no_flux", indat%DP%no_flux, default=indat_default%DP%no_flux)
+  call get_value(pt_table, "rho0", indat%DP%rho0, default=indat_default%DP%rho0)
+  call get_value(pt_table, "drag_flag", c_tmp, default=indat_default%DP%drag_flag)
+  indat%DP%drag_flag = c_tmp
+  call get_value(pt_table, "drag_Trho_flag", indat%DP%drag_Trho_flag, default=indat_default%DP%drag_Trho_flag)
+
+  ! EOS_data section
+  call get_value(table, "EOS_data", pt_table)
+  call get_value(pt_table, "specific_heat", indat%EOS%specific_heat, default=indat_default%EOS%specific_heat)
+  call get_value(pt_table, "B1", indat%EOS%B1, default=indat_default%EOS%B1)
+  call get_value(pt_table, "B_star", indat%EOS%B_star, default=indat_default%EOS%B_star)
+  call get_value(pt_table, "Gamma0", indat%EOS%Gamma0, default=indat_default%EOS%Gamma0)
+  call get_value(pt_table, "R_M", indat%EOS%R_M, default=indat_default%EOS%R_M)
+  call get_value(pt_table, "Td0", indat%EOS%Td0, default=indat_default%EOS%Td0)
+  call get_value(pt_table, "a", indat%EOS%a, default=indat_default%EOS%a)
+  call get_value(pt_table, "b", indat%EOS%b, default=indat_default%EOS%b)
+  call get_value(pt_table, "eos_flag", indat%EOS%eos_flag, default=indat_default%EOS%eos_flag)
+  call get_value(pt_table, "gamma", indat%EOS%perc_gamma, default=indat_default%EOS%perc_gamma)
+  call get_value(pt_table, "kappa", indat%EOS%kappa, default=indat_default%EOS%kappa)
+  call get_value(pt_table, "rho0", indat%EOS%rho0, default=indat_default%EOS%rho0)
+  call get_value(pt_table, "v0", indat%EOS%v0, default=indat_default%EOS%v0) ! computed from eos_perc_rho0 below
+  call get_value(pt_table, "v_star", indat%EOS%v_star, default=indat_default%EOS%v_star)
+
+  ! CDT_data section
+  call get_value(table, "CDT_data", pt_table)
+  call get_value(pt_table, "update", c_tmp, default=indat_default%CDT%update)
+  indat%CDT%update = c_tmp
+  call get_value(pt_table, "integrator", c_tmp, default=indat_default%CDT%integrator)
+  indat%CDT%integrator = c_tmp
+  call get_value(pt_table, "limiter", c_tmp, default=indat_default%CDT%limiter)
+  indat%CDT%limiter = c_tmp
+  call get_value(pt_table, "scheme", c_tmp, default=indat_default%CDT%scheme)
+  indat%CDT%scheme = c_tmp
+  call get_value(pt_table, "toler", indat%CDT%toler, default=indat_default%CDT%toler)
+  call get_value(pt_table, "intFlux", c_tmp, default=indat_default%CDT%intFlux)
+  indat%CDT%intFlux = c_tmp
+  call get_value(pt_table, "A", indat%CDT%A, default=indat_default%CDT%A)
+  call get_value(pt_table, "Aint", indat%CDT%cdt_Aint, default=indat_default%CDT%cdt_Aint)
+  call get_value(pt_table, "G_n0", indat%CDT%G_n0, default=indat_default%CDT%G_n0)
+  call get_value(pt_table, "K", indat%CDT%K, default=indat_default%CDT%K)
+  call get_value(pt_table, "Y_e", indat%CDT%Y_e, default=indat_default%CDT%Y_e)
+  call get_value(pt_table, "pn", indat%CDT%pn, default=indat_default%CDT%pn)
+  call get_value(pt_table, "qn", indat%CDT%qn, default=indat_default%CDT%qn)
+  call get_value(pt_table, "rhoDot_n0", indat%CDT%rhoDot_n0, default=indat_default%CDT%rhoDot_n0)
+  call get_value(pt_table, "tau_n0", indat%CDT%tau_n0, default=indat_default%CDT%tau_n0)
+
+  ! DDC_data section
+  call get_value(table, "DDC_data", pt_table)
+  call get_value(pt_table, "backstress_model", c_tmp, default=indat_default%DDC%backstress_model)
+  indat%DDC%backstress_model = c_tmp
+  call get_value(pt_table, "toler", indat%DDC%toler, default=indat_default%DDC%toler)
+
+  ! DMB_data section
+  call get_value(table, "DMB_data", pt_table)
+  call get_value(pt_table, "toler", indat%DMB%toler, default=indat_default%DMB%toler)
+  call get_value(pt_table, "bulk_c1", indat%DMB%bulk_c1, default=indat_default%DMB%bulk_c1)
+  call get_value(pt_table, "bulk_c2", indat%DMB%bulk_c2, default=indat_default%DMB%bulk_c2)
+  call get_value(pt_table, "c1", indat%DMB%c1, default=indat_default%DMB%c1)
+  call get_value(pt_table, "g0", indat%DMB%g0, default=indat_default%DMB%g0)
+  call get_value(pt_table, "gtol", indat%DMB%gtol, default=indat_default%DMB%gtol)
+  call get_value(pt_table, "omega0", indat%DMB%omega0, default=indat_default%DMB%omega0)
+  call get_value(pt_table, "p", indat%DMB%p, default=indat_default%DMB%p)
+  call get_value(pt_table, "q", indat%DMB%q, default=indat_default%DMB%q)
+  call get_value(pt_table, "tau0", indat%DMB%tau0, default=indat_default%DMB%tau0)
+
+  ! compute some derived values:
+  indat%DP%Lbar = 1.d0 / sqrt(indat%DP%rho0)
+  indat%DP%Lrho = indat%DP%Lbar**2
+  if (indat%DP%mu > 0.d0) then
+    indat%DP%wave_vel(:) = sqrt(indat%DP%mu / indat%rhobar0) ! mm / s
+  end if
+  indat%EC%Zener = 2*indat%EC%C44/(indat%EC%C11-indat%EC%C12)
+
+  ! calculate character dependent wave_vel, if not provided by the user:
+  if (abs(indat%DP%wave_vel(1)) < 1.d-15) then
+    ! dislocdynlib needs SI units:
+    if (indat%crystalstruct=='fcc') then
+      lat_a = indat%DP%burger*sqrt(2.d0)*1.d-3
+      Millerb=[0.5d0,0.5d0,0.d0]
+      Millern0=[-1.d0,1.d0,-1.d0]
+    else if (indat%crystalstruct=='bcc') then
+      lat_a = indat%DP%burger*sqrt(3.d0)*0.5d-3
+      Millerb=[0.5d0,-0.5d0,0.5d0]
+      Millern0=[1.d0,1.d0,0.d0]
+      ! TODO: enlarge B0 and wave_vel so that they hold values for each slip system
+      ! for bcc we need B0 and wave_vel for each of 110, 112, and 123 (only 110 implemented here for now)
+    end if
+    disl = disloc(sym=indat%crystalstruct,metal="mat",rho=indat%rhobar0*1.d12,lat_a = [lat_a,0.d0,0.d0])
+    disl%cij = [indat%EC%C11*1.d6, indat%EC%C12*1.d6, indat%EC%C44*1.d6]
+    disl%cijk = indat%EC%cijk*1.d6
+    disl%ntheta = Nchar
+    call disl%init(Millerb=Millerb,Millern0=Millern0) ! infers mat%burgers from Millerb
+    allocate(vlim(Nchar,3))
+    call disl%computevcrit(vlim)
+    ! convert wave_vel back from SI units:
+    indat%DP%wave_vel = vlim(:,1)*1.d3
+    if (abs(indat%EC%cijk(1)) > 1.d0) then
+      call phonondrag(drag,disl,[0.d0])
+      indat%DP%B0 = drag(:,1)*1.d-9
+    end if
+  end if
+
+  ! fall-back for bulk modulus Bstar, its pressure derivative B1 and reference volume vstar:
+  if ( abs(indat%eos%B1*indat%eos%B_star*indat%eos%v_star) < 1.d-15 ) then
+     ! print*,"Warning: missing some eos values, computing B_star, B1, and v_star from SOEC and rhobar0"
+     indat%eos%v_star = 1.d0/indat%rhobar0 ! reference volume at ambient conditions
+     indat%eos%B_star = (indat%EC%C11 + 2.d0*indat%EC%C12)/3.d0 ! bulk modulus from cubic SOEC at v_star
+     indat%eos%B1 = (indat%EC%CP11 + 2.d0*indat%EC%CP12)/3.d0 ! pressure derivative of bulk modulus from CPij at v_star
+  end if
+
+  if ( abs(indat%eos%rho0) < 1.d-15) then
+     indat%eos%rho0 = indat%rhobar0
+  end if
+  if ( abs(indat%eos%v0) < 1.d-15) then
+     indat%eos%v0       = 1.d0 / indat%eos%rho0 !((Mg/mm^3)
+  end if
+
+  if ((indat%crystalstruct == "fcc") .and. (Nslip>12)) then
+    call Fatal('Nslip must be <= 12 for fcc')
+  else if ((indat%crystalstruct == "bcc") .and. (Nslip>48)) then
+    call Fatal('Nslip must be <= 48 for fcc')
+  end if
+
+  if (indat%impact_acc_time < rzero) indat%impact_acc_time=rzero
+
+  if (indat%ipOut<0) then
+    indat%ipOut = Nel + indat%ipOut + 1 ! allow python-like syntax where -1 means the last element of the array
+  end if
+
+  if (indat%echoinput) then
+    call printinput(indat)
+  end if
+
+!$    print*, 'OpenMP parallelization enabled:'
+!$    print*, 'using ',omp_get_max_threads(),' of ',omp_get_num_procs(),' processors'
+
+end subroutine readtomlinput
 end module discoflux_readfiles

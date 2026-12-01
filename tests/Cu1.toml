@@ -1,0 +1,75 @@
+Nchar = 1
+Nel = 1000
+ipOut = 1000
+Nregion = 1
+
+simulation_type = "impact"
+
+L0 = 0.4  # mm
+impact_angle = 0.0           # degree
+impact_velocity = 100000.0   # (mm/s)
+rhobar0 = 8.96e-09   # (Mg / mm^3)
+t_stop = 0.2e-07
+t_vel = 2.4e-06
+dt0 = 2.0e-11 # s
+dt_output = 5.0e-10  # s
+temperature0 = 300.0  # K
+echoinput = true
+
+[elasticconstants]
+#cijk  = [-1271.0e3, -814.0e3, -50.0e3, -3.0e3, -780.0e3, -95.0e3] # TOEC in MPa
+C11 = 168300.0  # MPa
+C12 = 121200.0
+C44 = 75700.0
+CP11 = 5.93
+CP12 = 5.05
+CP44 = 2.32
+CT11 = -41.0  # MPa / K
+CT12 = -19.8
+CT44 = -26.9
+
+[dislocationprops]
+burger = 3e-07     # mm
+mu = 0             # will be calculated char.-dependent from wave_vel below
+rho0 = 5.0e6 # mm^-2
+drag_flag = "iso"
+drag_Trho_flag = true
+B0 = [3.1e-11]    # MPa-s
+wave_vel = [2200e3]  # mm/s
+# no_flux = false
+
+[EOS_data]
+Gamma0 = 11130.0           # mJ / Mg
+R_M = 130842000.0          # mJ / Mg - K
+Td0 = 321.7                # K
+a = 1.259                  # - unitless
+b = 0.0747                 # - unitless
+gamma = 0.6666666666666666 # 2/3, - unitless
+kappa = 0.717              # unitless
+rho0 = 8.96e-09
+# eos_flag = true
+
+[CDT_data]
+A = 2.0
+Aint = -0.1 # change to any negative value to bypass and use new source term instead
+G_n0 = 1.32084e-16 # ~0.12d0*mu*burger**3
+K = 30.0       # M = 1./K
+Y_e = 1.8e-06   # =6*burger
+pn = 1.0
+qn = 1.0
+rhoDot_n0 = 1.0e13
+tau_n0 = 115.0
+intFlux = "zero"
+
+[DDC_data]
+backstress_model = "gradient"
+
+[DMB_data]
+c1 = 0.5
+g0 = 0.87
+bulk_c1 = 0.2
+bulk_c2 = 1.2
+omega0 = 8.0e11     # 1/s
+p = 0.33
+q = 1.66
+tau0 = 20.0

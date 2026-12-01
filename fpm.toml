@@ -9,6 +9,7 @@ homepage = "https://github.com/lanl/DiscoFluxLegacy/"
 [dependencies]
 stdlib = "*"
 openmp = "*"
+toml-f.git = "https://github.com/toml-f/toml-f"
 dislocdynlib.git = "https://github.com/dblaschke-lanl/pydislocdyn"
 #dislocdynlib.tag = "1.4.1"
 

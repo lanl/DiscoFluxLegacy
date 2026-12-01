@@ -29,7 +29,7 @@ PROGRAM impactshear
   use discoflux_OUTPUTFILES, only: Init_All_Field_Output_Files, Close_Field_Files, Write_State, write_history, &
                                    Print_CDT_State, Print_DDC_State, Print_DMB_State
   ! module defined in readinputfile.f90:
-  use discoflux_readfiles, only: inputdeck, ReadSizes, ReadInput
+  use discoflux_readfiles, only: inputdeck, ReadSizes, ReadInput, readtomlinput
 !-----------------------------------------------------------------------
   implicit none (type,external)
 !-----------------------------------------------------------------------
@@ -82,8 +82,13 @@ PROGRAM impactshear
   ! read input
   call readcmdline(jobname)
 
-  call ReadSizes(jobname)
-  call ReadInput(jobname, indat)
+  if (jobname(len_trim(jobname)-4:)=='.toml') then
+    call readtomlinput(jobname, indat)
+    jobname = jobname(:len_trim(jobname)-5)
+  else
+    call ReadSizes(jobname)
+    call ReadInput(jobname, indat)
+  end if
 
   call system_clock(start_time,countrate)
 
