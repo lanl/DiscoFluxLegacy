@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-latest, windows-2025, macos-latest]
+        os: [ubuntu-24.04, ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.15"]
         toolchain:
           - {compiler: gfortran, version: '11'}
@@ -45,9 +45,11 @@ jobs:
             toolchain: {compiler: flang, version: '22'}
           - os: macos-latest
             toolchain: {compiler: ifx}
-          - os: windows-2025
+          - os: windows-latest
             toolchain: {compiler: lfortran}
-          - os: windows-2025
+          - os: windows-latest
+            toolchain: {compiler: flang, version: '22'} # crashes at runtime with toml-f, but also with dislocdynlib
+          - os: windows-latest
             toolchain: {compiler: ifx}
         include:
           - python-version: '3.15'
