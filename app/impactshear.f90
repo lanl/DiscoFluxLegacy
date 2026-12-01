@@ -171,7 +171,7 @@ PROGRAM impactshear
   all_props_dmb(iregion)%eos%a        = indat%eos%a
   all_props_dmb(iregion)%eos%b        = indat%eos%b
   all_props_dmb(iregion)%eos%gamma    = indat%eos%perc_gamma
-  all_props_dmb(iregion)%eos%Gamma0   = indat%eos%perc_Gamma0
+  all_props_dmb(iregion)%eos%Gamma0   = indat%eos%Gamma0
   all_props_dmb(iregion)%eos%kappa    = indat%eos%kappa
   all_props_dmb(iregion)%eos%R_M      = indat%eos%R_M
   all_props_dmb(iregion)%tau_back_nokappa = 0.d0 !!initialize zaiser backstress cache to zero

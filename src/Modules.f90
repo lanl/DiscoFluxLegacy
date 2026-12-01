@@ -8,7 +8,7 @@
 MODULE discoflux_GlobalParams
   implicit none (type,external)
   public
-  CHARACTER(32), PARAMETER :: prog_version="2026.11.30"
+  CHARACTER(32), PARAMETER :: prog_version="2026.12.01"
   real(8) :: Boltz = 1.380649d-20 !! Boltzmann constant in mJ/K
   INTEGER :: Nel   = 1500
   INTEGER :: Nnode = 1501

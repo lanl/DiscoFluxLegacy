@@ -21,7 +21,6 @@ end type elasticconstants
 
 !> dislocation properties (B0 and/or wave_vel can be provided or calculated on-the-fly)
 type :: dislocationprops
-  integer :: Nchar = 2 !! number of dislocation character angles to consider (2=just screw and edge, 1=just edge)
   real(8) :: burger = 3.d-7 !! Burgers vector length in mm
   real(8) :: rho0 !! dislocation density in mm^-2
   character(32) :: drag_flag = 'Austin' !! choose fct form for drag coeff.: 'Austin' (default), 'iso', or 'const '
@@ -44,7 +43,7 @@ type :: EOS_data
   real(8) :: B_star = 0.d0
   real(8) :: v_star = 0.d0
   real(8) :: specific_heat = 0.d0 !! optional, only used if psi_ion=psi_electron=0
-  real(8) :: perc_Gamma0 = 0.d0 !! sets psi_el=0
+  real(8) :: Gamma0 = 0.d0 !! sets psi_el=0
   real(8) :: kappa = 0.d0
   real(8) :: R_M = 0.d0 !! sets psi_ion=0
   real(8) :: Td0 = 100.d0 !! initialize a value for reference Debye temp. that will not crash the code if not set
@@ -281,7 +280,7 @@ do
   if (key=='p') read(values,*)indat%DMB%p
   if (key=='props_dmb_perc_eos_perc_B1'.or.key=='eos_B1') read(values,*)indat%eos%B1
   if (key=='props_dmb_perc_eos_perc_B_star'.or.key=='eos_B_star') read(values,*)indat%eos%B_star
-  if (key=='props_dmb_perc_eos_perc_Gamma0'.or.key=='eos_Gamma0') read(values,*)indat%eos%perc_Gamma0
+  if (key=='props_dmb_perc_eos_perc_Gamma0'.or.key=='eos_Gamma0') read(values,*)indat%eos%Gamma0
   if (key=='props_dmb_perc_eos_perc_R_M'.or.key=='eos_R_M') read(values,*)indat%eos%R_M
   if (key=='props_dmb_perc_eos_perc_Td0'.or.key=='eos_Td0') read(values,*)indat%eos%Td0
   if (key=='props_dmb_perc_eos_perc_a'.or.key=='eos_a') read(values,*)indat%eos%a
@@ -400,6 +399,18 @@ if (indat%ipOut<0) then
 end if
 
 if (indat%echoinput) then
+  call printinput(indat)
+end if
+
+!$    print*, 'OpenMP parallelization enabled:'
+!$    print*, 'using ',omp_get_max_threads(),' of ',omp_get_num_procs(),' processors'
+
+END SUBROUTINE ReadInput
+
+subroutine printinput(indat)
+  type(inputdeck), intent(in) :: indat
+  integer :: j_eul
+
   print*,"running '",trim(indat%simulation_type),"' simulation using:"
   print*,"crystalstruct ",indat%crystalstruct, " Nslip ",Nslip
   print*,"B0",indat%DP%B0
@@ -459,7 +470,7 @@ if (indat%echoinput) then
   print*,"p",indat%DMB%p
   print*,"eos_B1",indat%eos%B1
   print*,"eos_B_star",indat%eos%B_star
-  print*,"eos_Gamma0",indat%eos%perc_Gamma0
+  print*,"eos_Gamma0",indat%eos%Gamma0
   print*,"eos_R_M",indat%eos%R_M
   print*,"eos_Td0",indat%eos%Td0
   print*,"eos_a",indat%eos%a
@@ -486,10 +497,5 @@ if (indat%echoinput) then
     print*,j_eul,indat%euler_angle(j_eul,:)
   end do
   print*,"done reading input"
-end if
-
-!$    print*, 'OpenMP parallelization enabled:'
-!$    print*, 'using ',omp_get_max_threads(),' of ',omp_get_num_procs(),' processors'
-
-END SUBROUTINE ReadInput
+end subroutine printinput
 end module discoflux_readfiles
