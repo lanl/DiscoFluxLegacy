@@ -501,7 +501,7 @@ end subroutine printinput
 
 subroutine readtomlinput(fname,indat)
   use, intrinsic :: iso_fortran_env, only: stderr => error_unit
-  use tomlf, only: toml_table, toml_error, toml_load, get_value, toml_array
+  use tomlf, only: toml_table, toml_error, toml_load, get_value, toml_array, len
   use dislocdyn_dislocations, only: disloc, phonondrag
   !$   Use omp_lib
   CHARACTER(*), INTENT(IN) :: fname
@@ -509,7 +509,7 @@ subroutine readtomlinput(fname,indat)
   type(toml_table), allocatable :: table
   type(toml_table), pointer     :: pt_table
   type(toml_error), allocatable :: terror
-  type(toml_array), pointer     :: ta_tmp
+  type(toml_array), pointer     :: ta_tmp, ta_tmp2
   real(8), allocatable :: drag(:,:), vlim(:,:), ar_tmp(:)
   type(inputdeck) :: indat_default
   real(8) :: tmp, lat_a, Millerb(3), Millern0(3)
@@ -562,7 +562,7 @@ subroutine readtomlinput(fname,indat)
   allocate(indat%DP%B0(Nchar), indat%DP%wave_vel(Nchar), indat%euler_angle(Nregion,3))
   allocate(indat_default%DP%B0(Nchar), indat_default%DP%wave_vel(Nchar), indat_default%euler_angle(Nregion,3))
   do j=1,Nregion
-    indat%euler_angle(j,:) = (/0d0, 0.d0, 0.d0/)
+    indat%euler_angle(j,:) = [0d0, 0.d0, 0.d0]
   end do
   indat%DP%wave_vel(:) = 0.d0
   indat%DP%B0 = 3.d-11 ! default value for low velocity drag coefficient is a rough order-of-magnitude estimate
@@ -584,7 +584,24 @@ subroutine readtomlinput(fname,indat)
   call get_value(table, "temperature0", indat%temperature0, default=indat_default%temperature0)
   call get_value(table, "MaxIter", indat%MaxIter, default=indat_default%MaxIter)
   call get_value(table, "ipOut", indat%ipOut, default=indat_default%ipOut)
-!~   call get_value(table, "all_euler_angles", indat%euler_angle, default=indat_default%euler_angle) ! TODO: implement
+  call get_value(table, "all_euler_angles", ta_tmp2)
+  if (associated(ta_tmp2)) then
+    if (len(ta_tmp2)==Nregion) then
+      do j=1,Nregion
+        call get_value(ta_tmp2, j, ta_tmp)
+        if (associated(ta_tmp)) then
+          call get_value(ta_tmp, ar_tmp)
+          if (size(ar_tmp)==3) then
+            indat%euler_angle(j,:) = ar_tmp
+          else if (size(ar_tmp)>0) then
+            error stop "all_euler_angles has wrong shape; must be (Nregion,3)."
+          end if
+        end if
+      end do
+    else if (len(ta_tmp2)>0) then
+      error stop "all_euler_angles has wrong shape; must be (Nregion,3)."
+    end if
+  end if
 
   ! elasticconstants section
   call get_value(table, "elasticconstants", pt_table)

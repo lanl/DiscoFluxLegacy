@@ -15,6 +15,7 @@ dt0 = 2.0e-11 # s
 dt_output = 5.0e-10  # s
 temperature0 = 300.0  # K
 echoinput = true
+all_euler_angles = [[0,0,0]]
 
 [elasticconstants]
 #cijk  = [-1271.0e3, -814.0e3, -50.0e3, -3.0e3, -780.0e3, -95.0e3] # TOEC in MPa
