@@ -30,6 +30,7 @@ Darby J. Luscher, Jason R. Mayeur, Hashem Mourad, Abigail Hunter, Mark A. Kenamo
 
 * A Fortran 2018 compiler
 * the [Fortran standard library](https://stdlib.fortran-lang.org/)
+* the [TOML Fortran library](https://github.com/toml-f/toml-f)
 * dislocdynlib (part of [PyDislocDyn](https://github.com/dblaschke-LANL/PyDislocDyn) >=1.4.0)
 * the [Fortran package manager (fpm)](https://fpm.fortran-lang.org/)
 * [Ford](https://forddocs.readthedocs.io/en/stable/)>=7 to build the code documentation
@@ -41,7 +42,7 @@ Darby J. Luscher, Jason R. Mayeur, Hashem Mourad, Abigail Hunter, Mark A. Kenamo
 
 ### ... and for the postprocessing python-scripts:
 
-* Python >=3.10,</br>
+* Python >=3.11,</br>
 * [numpy](https://numpy.org/doc/stable/user/) >=1.26,</br>
 * [scipy](https://docs.scipy.org/doc/scipy/reference/) >=1.10,</br>
 * [matplotlib](https://matplotlib.org/) >=3.8</br>
