@@ -457,13 +457,14 @@ END SUBROUTINE RotAlign
 
 SUBROUTINE readcmdline(jobname)
   use stdlib_version, only : get_stdlib_version
+  use tomlf, only : get_tomlf_version
   USE discoflux_GlobalParams, only: prog_version, Nel, Nregion, Nslip, Nchar
   use dislocdyn_parameters, only: version
 !$   Use omp_lib
   ! Output
   CHARACTER(:), INTENT(OUT), allocatable :: jobname
   ! Locals
-  character(:), allocatable :: stdlibversion
+  character(:), allocatable :: stdlibversion, tomlversion
   CHARACTER(:), allocatable :: cmdlinearg, exe_name
   integer :: lenarg
   !----------------------------------------
@@ -486,7 +487,9 @@ SUBROUTINE readcmdline(jobname)
       print*,"DiscoFlux Legacy version: ",prog_version
       print*,"  ... using dislocdynlib version ",version
       call get_stdlib_version(string=stdlibversion)
-      print*,"  ... using stdlib version "//stdlibversion//new_line('a')
+      print*,"  ... using stdlib version "//stdlibversion
+      call get_tomlf_version(string=tomlversion)
+      print*,"  ... using tomlf version "//tomlversion//new_line('a')
       print*,"simulation types: impact or shear"
       print*,"compiled with these defaults:"
       print*,"# of elements, Nel = ",Nel
