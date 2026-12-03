@@ -332,8 +332,8 @@ def modelprec(pos, modelstress, rhom, G_over_cl='auto_edge'):
     G_over_cl='auto_edge' will compute the effective shear modulus and longitudinal sound speed in the direction of edge dislocation glide motion in an fcc crystal.
     For both computations, we require the Python package 'PyDislocDyn'', which is available on Github.'''
     burgers = inputdata['burger'] / 1e3  ## m ~3e-10 for copper
-    # B0 = 1e6*min(inputdata['B0']) ## Pas, 24.0e-6 for edge dislocations in copper
-    # vcrit = min(inputdata['wave_vel'])/1e3 ## m/s, 1620 for edge dislocations in copper
+    # B0 = 1e6 * min(inputdata['B0'])  ## Pas, 24.0e-6 for edge dislocations in copper
+    # vcrit = min(inputdata['wave_vel']) / 1e3  ## m/s, 1620 for edge dislocations in copper
     rho = 1e12 * inputdata['rhobar0']  ## material density in kg/m^3
     shear = rho * vcrit**2  ## effective shear modulus corresponding to limiting velocity
     # c44 = 1e6*inputdata['C44']
