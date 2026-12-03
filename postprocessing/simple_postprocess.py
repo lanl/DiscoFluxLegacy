@@ -127,14 +127,28 @@ try:
     if inputdata.get('B0') is None:
         inputdata['cijk'] = [v * 1e6 for v in inputdata['cijk']]
         disl_data = pydislocdyn.utilities.material_data(
-            inputdata | {'a': lat_a, 'sym': crystalstruct, 'rho': inputdata['rhobar0'] * 1e12, 'cij': [inputdata['C11'] * 1e6, inputdata['C12'] * 1e6, inputdata['C44'] * 1e6]} | example_slip_plane
+            inputdata
+            | {
+                'a': lat_a,
+                'sym': crystalstruct,
+                'rho': inputdata['rhobar0'] * 1e12,
+                'cij': [inputdata['C11'] * 1e6, inputdata['C12'] * 1e6, inputdata['C44'] * 1e6],
+            }
+            | example_slip_plane
         )
         disl = pydislocdyn.readinputfile(disl_data)
         B0 = np.min(pydislocdyn.phonondrag(disl, 0, Debye_series=True).to_numpy() * 1e-3)
         vcrit = disl.computevcrit()[-1]
     elif inputdata.get('wave_vel') is None:
         disl_data = pydislocdyn.utilities.material_data(
-            inputdata | {'a': lat_a, 'sym': 'fcc', 'rho': inputdata['rhobar0'] * 1e12, 'cij': [inputdata['C11'] * 1e6, inputdata['C12'] * 1e6, inputdata['C 44'] * 1e6]} | example_slip_plane
+            inputdata
+            | {
+                'a': lat_a,
+                'sym': 'fcc',
+                'rho': inputdata['rhobar0'] * 1e12,
+                'cij': [inputdata['C11'] * 1e6, inputdata['C12'] * 1e6, inputdata['C 44'] * 1e6],
+            }
+            | example_slip_plane
         )
         disl = pydislocdyn.readinputfile(disl_data)
         vcrit = disl.computevcrit()[-1]
@@ -293,7 +307,8 @@ txt_size = 10  # size for text in axis labels in points
 nmrks = 0  # number of 'markers' to place along data line
 markers = ['d', '^', 'o', '*', 's', 'v', '+', 'h']
 linecolors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b']  ## mimic matplotlibs default color cycle (of mpl >=2)
-maxtimestamp = max_snapshot_time * len(inc_list)  ## in impact problem this was 0.375*len(inc_list) assuming the input file ran up to 0.4 microsec, and index 75 corresponded to 0.15 microsec.
+## in impact problem this was 0.375*len(inc_list) assuming the input file ran up to 0.4 microsec, and index 75 corresponded to 0.15 microsec.
+maxtimestamp = max_snapshot_time * len(inc_list)
 timestamps = list(np.linspace(int(maxtimestamp / 5), maxtimestamp, 5).astype(int))  ## automatic distribution of time stamp indices
 timestamplist = np.copy(timestamps)
 ## if calculation is ongoing, some or all timestamps may not be available yet
@@ -357,7 +372,19 @@ def modelprec(pos, modelstress, rhom, G_over_cl='auto_edge'):
     return prec
 
 
-def plot_snapshots(data, pl_typ, vel_dir=vel_direction, char=0, annotate=True, setlimits=True, adjustticks=False, slipsystem=slipsystem, stresscomp=stress_comp, weights=None, minmax=False):
+def plot_snapshots(
+    data,
+    pl_typ,
+    vel_dir=vel_direction,
+    char=0,
+    annotate=True,
+    setlimits=True,
+    adjustticks=False,
+    slipsystem=slipsystem,
+    stresscomp=stress_comp,
+    weights=None,
+    minmax=False,
+):
     '''pl_typ= one of the following keywords: 'T' for temperature, 'dmb_vel' for material velocity, 'stress',
     'rho_pos'/'rho_neg' for positive/negative dislocation density, 'dis_vel', for dislocation velocity, 'tau' for resolved shear stress,
     and 'tau_back' for back stress.
@@ -443,7 +470,15 @@ def plot_snapshots(data, pl_typ, vel_dir=vel_direction, char=0, annotate=True, s
         if np.any(np.isnan(currentdata)):
             print(f"warning: nan encountered in {figname[1:]} at timestamp {ind}")
         else:
-            pyl.plot(Xdata, currentdata, '-', color=linecolors[ii], marker=markers[ii], markevery=markevery, label=r'$\mathregular{t=%5.1f ns}$' % (time_values[inc_list[ind]] / 1.0e-9))
+            pyl.plot(
+                Xdata,
+                currentdata,
+                '-',
+                color=linecolors[ii],
+                marker=markers[ii],
+                markevery=markevery,
+                label=r'$\mathregular{t=%5.1f ns}$' % (time_values[inc_list[ind]] / 1.0e-9),
+            )
             if minmax and pl_typ == 'dmb_vel':
                 local_min = argrelextrema(currentdata, np.less)
                 local_max = argrelextrema(currentdata, np.greater)
@@ -472,7 +507,17 @@ def plot_snapshots(data, pl_typ, vel_dir=vel_direction, char=0, annotate=True, s
         pyl.setp(ax.get_yticklabels(), fontsize=txt_size, family='serif')
         pyl.setp(ax.get_xticklabels(), fontsize=txt_size, family='serif')
         # Create legend (only if there is more than one curve)
-        ax.legend(prop={'size': 0.8 * txt_size, 'family': 'serif'}, **legendops, borderpad=0.3, borderaxespad=0.75, labelspacing=0.005, markerscale=0.7, numpoints=1, handlelength=1, shadow=True)
+        ax.legend(
+            prop={'size': 0.8 * txt_size, 'family': 'serif'},
+            **legendops,
+            borderpad=0.3,
+            borderaxespad=0.75,
+            labelspacing=0.005,
+            markerscale=0.7,
+            numpoints=1,
+            handlelength=1,
+            shadow=True,
+        )
 
     # Optional stuff (often unecessary)
     if setlimits:
@@ -524,9 +569,21 @@ def plot_history(pl_typ, node_index=-1, fs_direction=fs_direction, stresscomp=1,
 
     free_surface = generate_dof_history(node_index=node_index, dof=pl_typ)
     if pl_typ == 'dmb_vel':
-        pyl.plot(free_surface[:, 0] / 1.0e-6, free_surface[:, fs_direction] / 1.0e3, '-', color=linecolors[0], label=f"position={Xref[node_index]:.2f}mm")
+        pyl.plot(
+            free_surface[:, 0] / 1.0e-6,
+            free_surface[:, fs_direction] / 1.0e3,
+            '-',
+            color=linecolors[0],
+            label=f"position={Xref[node_index]:.2f}mm",
+        )
     if pl_typ in ('stress', 'devstress'):
-        pyl.plot(free_surface[:, 0] / 1.0e-6, np.abs(free_surface[:, stresscomp]) / 1.0e3, '-', color=linecolors[0], label=f"position={Xref[node_index]:.2f}mm")
+        pyl.plot(
+            free_surface[:, 0] / 1.0e-6,
+            np.abs(free_surface[:, stresscomp]) / 1.0e3,
+            '-',
+            color=linecolors[0],
+            label=f"position={Xref[node_index]:.2f}mm",
+        )
 
     if annotate:
         # annotate plot axes
@@ -536,7 +593,17 @@ def plot_history(pl_typ, node_index=-1, fs_direction=fs_direction, stresscomp=1,
         pyl.setp(ax.get_xticklabels(), fontsize=txt_size, family='serif')
 
     # Create legend (only if there is more than one curve)
-    ax.legend(prop={'size': 0.8 * txt_size, 'family': 'serif'}, loc=0, borderpad=0.3, borderaxespad=0.75, labelspacing=0.005, markerscale=1.0, numpoints=1, handlelength=1, shadow=True)
+    ax.legend(
+        prop={'size': 0.8 * txt_size, 'family': 'serif'},
+        loc=0,
+        borderpad=0.3,
+        borderaxespad=0.75,
+        labelspacing=0.005,
+        markerscale=1.0,
+        numpoints=1,
+        handlelength=1,
+        shadow=True,
+    )
 
     # Optional stuff (often unecessary)
     if setlimits:
@@ -663,7 +730,8 @@ if plot_dis_vel_z:  # Plot dislocation velocities projected onto the x-direction
         else:
             plot_snapshots(dis_vel_z[ich], 'dis_vel_z', char=ich, slipsystem=slipsystem)
 
-if plot_av_dis_vel_x:  # Plot average dislocation velocity in the x-direction ## TODO: plot also y,z directions for shear problem (requires additional OUTPUT.F90 code)
+# Plot average dislocation velocity in the x-direction ## TODO: plot also y,z directions for shear problem (requires additional Output.f90 code)
+if plot_av_dis_vel_x:
     for ich in characters:
         # plot_snapshots(dis_vel_x[ich],'av_dis_vel_x',char=ich)
         weights = rho_pos[ich].copy()  # use rho_pos as weights below
@@ -696,7 +764,13 @@ if plot_dev_stress:  # begin plot functions
 
         if np.any(np.isnan(dev[:, :3])):
             print(f"warning: nan encountered in fig.deviatoric_stress at timestamp {ind}")
-        pyl.plot(Xip, dev[:, 0], '-', color=linecolors[ii], label=r'$\sigma^{\prime}_{11}$, ' + r'$\mathregular{t=%5.1f ns}$' % (time_values[inc_list[ind]] / 1.0e-9))
+        pyl.plot(
+            Xip,
+            dev[:, 0],
+            '-',
+            color=linecolors[ii],
+            label=r'$\sigma^{\prime}_{11}$, ' + r'$\mathregular{t=%5.1f ns}$' % (time_values[inc_list[ind]] / 1.0e-9),
+        )
         pyl.plot(Xip, dev[:, 1], '--', color=linecolors[ii], label=r'$\sigma^{\prime}_{22}$')
         pyl.plot(Xip, dev[:, 2], ':', color=linecolors[ii], label=r'$\sigma^{\prime}_{33}$')
 
@@ -769,7 +843,13 @@ if plot_model_stress:
 
         if np.any(np.isnan(dev[:, :3])):
             print(f"warning: nan encountered in fig.deviatoric_stress at timestamp {ind}")
-        pyl.plot(Xip, np.abs(dev[:, 0]), '-', color=linecolors[ii], label=r'$\sigma^{\prime}_{11}$, ' + r'$\mathregular{t=%5.1f ns}$' % (time_values[inc_list[ind]] / 1.0e-9))
+        pyl.plot(
+            Xip,
+            np.abs(dev[:, 0]),
+            '-',
+            color=linecolors[ii],
+            label=r'$\sigma^{\prime}_{11}$, ' + r'$\mathregular{t=%5.1f ns}$' % (time_values[inc_list[ind]] / 1.0e-9),
+        )
     ii = 0  ## skip the first nanosecond, then read the highest deviatoric stress in the 11 direction
     while time_values[inc_list[ii]] < 1e-9:
         ii += 1

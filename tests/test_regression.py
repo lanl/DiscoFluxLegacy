@@ -41,7 +41,10 @@ def runcommand(command, logfname):
     if command[0] is None:
         print("ERROR: cannot find Fortran Package Manager (fpm)")
         return out
-    with open(logfname, 'w', encoding="utf8") as logfile, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as subproc:
+    with (
+        open(logfname, 'w', encoding="utf8") as logfile,
+        subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as subproc,
+    ):
         logfile.writelines(subproc.stdout)
         subproc.wait()
         out = subproc.returncode
