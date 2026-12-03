@@ -1,0 +1,8 @@
+line-length = 200
+
+[lint]
+ignore = ["I001"]
+
+[format]
+quote-style = "preserve"
+
