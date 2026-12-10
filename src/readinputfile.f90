@@ -39,9 +39,9 @@ end type dislocationprops
 type :: EOS_data
   logical :: eos_flag = .True.
   real(8) :: perc_gamma = 2.d0/3.d0
-  real(8) :: B1 = 0.d0 ! this param. and the two below will be computed if any one of them is not set
-  real(8) :: B_star = 0.d0
-  real(8) :: v_star = 0.d0
+  real(8) :: B1 = 0.d0 !! optional, will be computed if not set
+  real(8) :: B_star = 0.d0 !! optional, will be computed if not set
+  real(8) :: v_star = 0.d0 !! optional, will be computed if not set
   real(8) :: specific_heat = 0.d0 !! optional, only used if psi_ion=psi_electron=0
   real(8) :: Gamma0 = 0.d0 !! sets psi_el=0
   real(8) :: kappa = 0.d0
@@ -49,7 +49,7 @@ type :: EOS_data
   real(8) :: Td0 = 100.d0 !! initialize a value for reference Debye temp. that will not crash the code if not set
   real(8) :: a = 0.d0
   real(8) :: b = 0.d0
-  real(8) :: rho0
+  real(8) :: rho0 = 0.d0 !! will be set equal to rhobar0 if omitted in the inputdeck
   real(8) :: v0 = 0.d0 !! computed from rho0
 end type EOS_data
 
@@ -392,8 +392,6 @@ else if ((indat%crystalstruct == "bcc") .and. (Nslip>48)) then
   call Fatal('Nslip must be <= 48 for fcc')
 end if
 
-if (indat%impact_acc_time < rzero) indat%impact_acc_time=rzero
-
 if (indat%ipOut<0) then
   indat%ipOut = Nel + indat%ipOut + 1 ! allow python-like syntax where -1 means the last element of the array
 end if
@@ -413,90 +411,101 @@ subroutine printinput(indat)
 
   print*,"running '",trim(indat%simulation_type),"' simulation using:"
   print*,"crystalstruct ",indat%crystalstruct, " Nslip ",Nslip
-  print*,"B0",indat%DP%B0
-  print*,"C11",indat%EC%C11
-  print*,"C12",indat%EC%C12
-  print*,"C44",indat%EC%C44
-  print*,"Zener ratio",indat%EC%Zener
-  print*,"cijk",indat%EC%cijk
-  print*,"CDT_update ",indat%CDT%update
-  print*,"CDTintegrator ",indat%CDT%integrator
-  print*,"CDTlimiter ",indat%CDT%limiter
-  print*,"CDTscheme ",indat%CDT%scheme
-  print*,"CDTtoler",indat%CDT%toler
-  print*,"CDTintFlux ",indat%CDT%intFlux
-  print*,"CP11",indat%EC%CP11
-  print*,"CP12",indat%EC%CP12
-  print*,"CP44",indat%EC%CP44
-  print*,"CT11",indat%EC%CT11
-  print*,"CT12",indat%EC%CT12
-  print*,"CT44",indat%EC%CT44
-  print*,"specific_heat",indat%EOS%specific_heat
-
-  print*,"DDCtoler",indat%DDC%toler
-  print*,"DMBtoler",indat%DMB%toler
   print*,"L0",indat%L0
-  print*,"Lbar",indat%DP%Lbar
-  print*,"Lrho=Lbar**2",indat%DP%Lrho
   print*,"MaxIter",indat%MaxIter
   print*,"boltz",Boltz
-  print*,"bulk_c1",indat%DMB%bulk_c1
-  print*,"bulk_c2",indat%DMB%bulk_c2
-  print*,"burger",indat%DP%burger
-  print*,"c1",indat%DMB%c1
-  print*,"cdt_A",indat%cdt%A
-  print*,"cdt_Aint",indat%cdt%cdt_Aint
-  print*,"cdt_G_n0",indat%cdt%G_n0
-  print*,"cdt_K",indat%cdt%K
-  print*,"cdt_Y_e",indat%cdt%Y_e
-  print*,"cdt_pn",indat%cdt%pn
-  print*,"cdt_qn",indat%cdt%qn
-  print*,"cdt_rhoDot_n0",indat%cdt%rhoDot_n0
-  print*,"cdt_tau_n0",indat%cdt%tau_n0
   print*,"dt0",indat%dt0
   print*,"dt_output",indat%dt_output
-
-  print*,"g0",indat%DMB%g0
-  print*,"gtol",indat%DMB%gtol
   print*,"impact_angle",indat%impact_angle
   print*,"impact_force",indat%impact_force
   print*,"impact_velocity",indat%impact_velocity
   print*,"impact_acc_time",indat%impact_acc_time
   print*,"internal_strain_flag",indat%internal_strain_flag
   print*,"ipOut",indat%ipOut
-  print*,"mu",indat%DP%mu
-  print*,"no_flux",indat%DP%no_flux
-  print*,"omega0",indat%DMB%omega0
-  print*,"p",indat%DMB%p
-  print*,"eos_B1",indat%eos%B1
-  print*,"eos_B_star",indat%eos%B_star
-  print*,"eos_Gamma0",indat%eos%Gamma0
-  print*,"eos_R_M",indat%eos%R_M
-  print*,"eos_Td0",indat%eos%Td0
-  print*,"eos_a",indat%eos%a
-  print*,"eos_b",indat%eos%b
-  print*,"eos_flag",indat%eos%eos_flag
-  print*,"eos_gamma",indat%eos%perc_gamma
-  print*,"eos_kappa",indat%eos%kappa
-  print*,"eos_rho0",indat%eos%rho0
-  print*,"eos_v0",indat%eos%v0
-  print*,"eos_v_star",indat%eos%v_star
-  print*,"q",indat%DMB%q
-  print*,"rho0",indat%DP%rho0
   print*,"rhobar0",indat%rhobar0
   print*,"t_stop",indat%t_stop
   print*,"t_vel",indat%t_vel
-  print*,"tau0",indat%DMB%tau0
   print*,"temperature0",indat%temperature0
-  print*,"wave_vel",indat%DP%wave_vel
-  print*,"drag_flag ",indat%DP%drag_flag
-  print*,"drag_Trho_flag ",indat%DP%drag_Trho_flag
-  print*,"backstress_model ",indat%DDC%backstress_model
   print*,"list of euler_angles:"
   do j_eul=1,Nregion
     print*,j_eul,indat%euler_angle(j_eul,:)
   end do
-  print*,"done reading input"
+
+  print*,new_line("a")// "[elasticconstants]"
+  print*,"C11",indat%EC%C11
+  print*,"C12",indat%EC%C12
+  print*,"C44",indat%EC%C44
+  print*,"Zener ratio",indat%EC%Zener
+  print*,"cijk",indat%EC%cijk
+  print*,"CP11",indat%EC%CP11
+  print*,"CP12",indat%EC%CP12
+  print*,"CP44",indat%EC%CP44
+  print*,"CT11",indat%EC%CT11
+  print*,"CT12",indat%EC%CT12
+  print*,"CT44",indat%EC%CT44
+
+  print*,new_line("a")// "[dislocationprops]"
+  print*,"B0",indat%DP%B0
+  print*,"Lbar",indat%DP%Lbar
+  print*,"Lrho=Lbar**2",indat%DP%Lrho
+  print*,"burger",indat%DP%burger
+  print*,"mu",indat%DP%mu
+  print*,"no_flux",indat%DP%no_flux
+  print*,"rho0",indat%DP%rho0
+  print*,"wave_vel",indat%DP%wave_vel
+  print*,"drag_flag ",indat%DP%drag_flag
+  print*,"drag_Trho_flag ",indat%DP%drag_Trho_flag
+
+  print*,new_line("a")// "[EOS_data]"
+  print*,"specific_heat",indat%EOS%specific_heat
+  print*,"B1",indat%eos%B1
+  print*,"B_star",indat%eos%B_star
+  print*,"Gamma0",indat%eos%Gamma0
+  print*,"R_M",indat%eos%R_M
+  print*,"Td0",indat%eos%Td0
+  print*,"a",indat%eos%a
+  print*,"b",indat%eos%b
+  print*,"eos_flag",indat%eos%eos_flag
+  print*,"gamma",indat%eos%perc_gamma
+  print*,"kappa",indat%eos%kappa
+  print*,"rho0",indat%eos%rho0
+  print*,"v0",indat%eos%v0
+  print*,"v_star",indat%eos%v_star
+
+  print*,new_line("a")// "[CDT_data]"
+  print*,"update ",indat%CDT%update
+  print*,"integrator ",indat%CDT%integrator
+  print*,"limiter ",indat%CDT%limiter
+  print*,"scheme ",indat%CDT%scheme
+  print*,"toler",indat%CDT%toler
+  print*,"intFlux ",indat%CDT%intFlux
+  print*,"A",indat%cdt%A
+  print*,"Aint",indat%cdt%cdt_Aint
+  print*,"G_n0",indat%cdt%G_n0
+  print*,"K",indat%cdt%K
+  print*,"Y_e",indat%cdt%Y_e
+  print*,"pn",indat%cdt%pn
+  print*,"qn",indat%cdt%qn
+  print*,"rhoDot_n0",indat%cdt%rhoDot_n0
+  print*,"tau_n0",indat%cdt%tau_n0
+
+  print*,new_line("a")// "[DDC_data]"
+  print*,"toler",indat%DDC%toler
+  print*,"backstress_model ",indat%DDC%backstress_model
+
+  print*,new_line("a")// "[DMB_data]"
+  print*,"toler",indat%DMB%toler
+  print*,"bulk_c1",indat%DMB%bulk_c1
+  print*,"bulk_c2",indat%DMB%bulk_c2
+  print*,"c1",indat%DMB%c1
+  print*,"g0",indat%DMB%g0
+  print*,"gtol",indat%DMB%gtol
+  print*,"omega0",indat%DMB%omega0
+  print*,"p",indat%DMB%p
+  print*,"q",indat%DMB%q
+  print*,"tau0",indat%DMB%tau0
+
+  print*,new_line("a")// "done reading input"
 end subroutine printinput
 
 subroutine readtomlinput(fname,indat)
@@ -772,8 +781,6 @@ subroutine readtomlinput(fname,indat)
   else if ((indat%crystalstruct == "bcc") .and. (Nslip>48)) then
     call Fatal('Nslip must be <= 48 for fcc')
   end if
-
-  if (indat%impact_acc_time < rzero) indat%impact_acc_time=rzero
 
   if (indat%ipOut<0) then
     indat%ipOut = Nel + indat%ipOut + 1 ! allow python-like syntax where -1 means the last element of the array
